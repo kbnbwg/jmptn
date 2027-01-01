@@ -848,15 +848,13 @@
   async function hapusWargaById(id) {
     const w = cachedAdminWarga.find(function(item) { return item.id === id; });
     const nama = w ? w.nama : "warga ini";
-    if (!confirm("Hapus warga '" + nama + "'?
-
-PERHATIAN: Seluruh riwayat setoran jimpitan milik warga ini juga akan ikut terhapus.")) return;
+    if (!confirm("Hapus warga " + nama + "? PERHATIAN: Seluruh riwayat setoran jimpitan milik warga ini juga akan ikut terhapus.")) return;
 
     const res = await db.from("warga").delete().eq("id", id);
     if (res.error) {
       showToast("Gagal menghapus warga: " + res.error.message);
     } else {
-      showToast("Warga '" + nama + "' berhasil dihapus.");
+      showToast("Warga " + nama + " berhasil dihapus.");
       if (document.getElementById("edit-warga-id").value == id) batalEditWarga();
       else loadAdminWargaList(true);
       loadWargaSetoran();
@@ -941,7 +939,7 @@ PERHATIAN: Seluruh riwayat setoran jimpitan milik warga ini juga akan ikut terha
   }
 
   async function superHapusAkun(uname) {
-    if (!confirm("Hapus akun pengurus '" + uname + "'? Akun ini tidak akan bisa login lagi.")) return;
+    if (!confirm("Hapus akun pengurus " + uname + "? Akun ini tidak akan bisa login lagi.")) return;
 
     const res = await db.rpc("super_delete_admin", { target_username: uname });
     if (res.error) {
