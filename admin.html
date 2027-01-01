@@ -17,27 +17,32 @@
     --text-muted: #64748b;
     --border: #cbd5e1;
     --danger: #dc2626;
+    --warning: #d97706;
+    --warning-light: #fef3c7;
   }
   * { box-sizing: border-box; font-family: 'Inter', sans-serif; margin: 0; padding: 0; }
   body { background: var(--bg); color: var(--text-main); padding-bottom: 50px; }
   .header {
     background: var(--primary-dark); color: white; padding: 20px;
-    display: flex; justify-content: space-between; align-items: center;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
   }
   .header h1 { font-size: 18px; font-weight: 800; }
-  .header-actions { display: flex; gap: 8px; }
+  .header-sub { font-size: 11px; opacity: 0.9; margin-top: 3px; }
+  .header-actions { display: flex; gap: 8px; align-items: center; }
   .btn-sm {
     padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
-    cursor: pointer; border: none; text-decoration: none;
+    cursor: pointer; border: none; text-decoration: none; display: inline-block;
   }
   .btn-light { background: rgba(255,255,255,0.18); color: white; }
   .btn-danger { background: var(--danger); color: white; }
+  .btn-edit { background: var(--warning-light); color: var(--warning); border: 1px solid #fcd34d; }
+  .btn-cancel { background: #e2e8f0; color: var(--text-main); width: 100%; padding: 10px; border-radius: 10px; border: none; font-weight: 600; font-size: 13px; cursor: pointer; margin-top: 8px; }
   .container { max-width: 820px; margin: 20px auto; padding: 0 16px; }
   .card {
     background: var(--surface); border-radius: 16px; padding: 20px;
     border: 1px solid #e2e8f0; box-shadow: 0 2px 8px rgba(0,0,0,0.04); margin-bottom: 16px;
   }
-  .tabs { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; }
   .tab-btn {
     padding: 10px 16px; border-radius: 10px; border: 1px solid var(--border);
     background: var(--surface); font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap;
@@ -76,7 +81,28 @@
     box-shadow: 0 6px 16px rgba(0,0,0,0.2); z-index: 999; display: none;
   }
   .hidden { display: none; }
-  .trx-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e2e8f0; }
+  .trx-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #e2e8f0; gap: 10px; }
+  .trx-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .badge-nota {
+    display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 7px;
+    border-radius: 5px; background: var(--primary-light); color: var(--primary-dark);
+    text-decoration: none; margin-left: 6px;
+  }
+  .badge-role {
+    display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px;
+    border-radius: 5px; text-transform: uppercase; margin-left: 6px;
+  }
+  .badge-super { background: #fef3c7; color: #b45309; }
+  .badge-status-warn { background: #fee2e2; color: #b91c1c; font-size: 11px; padding: 2px 7px; border-radius: 5px; font-weight: 600; }
+  .badge-status-ok { background: var(--primary-light); color: var(--primary-dark); font-size: 11px; padding: 2px 7px; border-radius: 5px; font-weight: 600; }
+  .edit-banner {
+    background: var(--warning-light); border: 1px solid #fcd34d; color: #92400e;
+    padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; margin-bottom: 12px;
+  }
+  .info-banner {
+    background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af;
+    padding: 12px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 12px; line-height: 1.5;
+  }
   @media (max-width: 600px) {
     .grid-2, .grid-3 { grid-template-columns: 1fr; }
   }
@@ -85,7 +111,10 @@
 <body>
 
 <div class="header">
-  <h1>Panel Admin Jimpitan</h1>
+  <div>
+    <h1>Panel Admin Jimpitan</h1>
+    <div id="active-user-badge" class="header-sub hidden">Login sebagai: -</div>
+  </div>
   <div class="header-actions">
     <a href="index.html" class="btn-sm btn-light">Lihat Web Warga</a>
     <button id="btn-logout" class="btn-sm btn-danger hidden" onclick="logout()">Keluar</button>
@@ -93,23 +122,38 @@
 </div>
 
 <div class="container">
-  <!-- LOGIN BOX (TANPA EMAIL - MENGGUNAKAN USERNAME) -->
+  <!-- LOGIN BOX -->
   <div id="login-section" class="card" style="max-width: 420px; margin: 40px auto;">
     <h2 style="font-size: 18px; font-weight: 800; margin-bottom: 4px;">Login Pengurus</h2>
-    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">Masukkan username dan password pengurus.</p>
+    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">Masukkan username (misal: <b>admin</b>, <b>admin1</b>, atau <b>admin2</b>) dan password.</p>
     <label>Username</label>
-    <input type="text" id="login-user" placeholder="Contoh: bendahara atau rt01" autocomplete="username" onkeydown="if(event.key==='Enter') login()">
+    <input type="text" id="login-user" placeholder="admin / admin1 / admin2" autocomplete="username" onkeydown="if(event.key==='Enter') login()">
     <label>Password</label>
     <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter') login()">
     <button class="btn-primary" id="btn-login" onclick="login()">Masuk</button>
   </div>
 
+  <!-- PAKSA GANTI PASSWORD AWAL -->
+  <div id="force-pass-section" class="card hidden" style="max-width: 460px; margin: 30px auto;">
+    <h2 style="font-size: 18px; font-weight: 800; color: var(--warning); margin-bottom: 6px;">Wajib Ganti Password Awal</h2>
+    <div class="info-banner">
+      Halo <b id="force-username">admin</b>, Anda sedang menggunakan password bawaan/reset dari Super Admin. Silakan buat password baru Anda sendiri sebelum melanjutkan.
+    </div>
+    <label>Password Baru (Minimal 6 karakter)</label>
+    <input type="password" id="force-new-pass" placeholder="Masukkan password baru" autocomplete="new-password">
+    <label>Ulangi Password Baru</label>
+    <input type="password" id="force-confirm-pass" placeholder="Ketik ulang password baru" autocomplete="new-password" onkeydown="if(event.key==='Enter') simpanPasswordBaru(true)">
+    <button class="btn-primary" id="btn-force-pass" onclick="simpanPasswordBaru(true)">Simpan Password Baru & Lanjutkan</button>
+  </div>
+
   <!-- ADMIN WORKSPACE -->
   <div id="admin-section" class="hidden">
     <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('setoran', this)">1. Input Setoran Mingguan</button>
+      <button class="tab-btn active" onclick="switchTab('setoran', this)">1. Input Setoran</button>
       <button class="tab-btn" onclick="switchTab('kas', this)">2. Mutasi Kas & Nota</button>
-      <button class="tab-btn" onclick="switchTab('warga', this)">3. Kelola Data Warga</button>
+      <button class="tab-btn" onclick="switchTab('warga', this)">3. Kelola Warga</button>
+      <button class="tab-btn" onclick="switchTab('akun', this)">4. Ubah Password</button>
+      <button id="tab-btn-super" class="tab-btn hidden" onclick="switchTab('super', this)">5. Kelola Akun Pengurus</button>
     </div>
 
     <!-- TAB 1: SETORAN MINGGUAN -->
@@ -155,7 +199,13 @@
 
     <!-- TAB 2: MUTASI KAS -->
     <div id="tab-kas" class="card hidden">
-      <h3 style="font-size: 16px; font-weight: 700;">Catat Pemasukan Lain / Pengeluaran</h3>
+      <h3 id="form-kas-title" style="font-size: 16px; font-weight: 700; margin-bottom: 10px;">Catat Pemasukan Lain / Pengeluaran</h3>
+      <div id="edit-kas-banner" class="edit-banner hidden">
+        Sedang mengedit transaksi lama. Ubah detail atau unggah foto nota baru, lalu klik Simpan Perubahan.
+      </div>
+      <input type="hidden" id="edit-kas-id" value="">
+      <input type="hidden" id="edit-kas-old-bukti" value="">
+
       <div class="grid-2">
         <div>
           <label>Jenis Transaksi</label>
@@ -177,34 +227,93 @@
           <input type="number" id="kas-nominal" placeholder="50000">
         </div>
         <div>
-          <label>Upload Foto Nota (Opsional)</label>
+          <label id="label-kas-file">Upload Foto Nota (Opsional)</label>
           <input type="file" id="kas-file" accept="image/*">
         </div>
       </div>
       <button class="btn-primary" id="btn-simpan-kas" onclick="simpanKas()">Simpan Transaksi Kas</button>
+      <button type="button" id="btn-batal-edit" class="btn-cancel hidden" onclick="batalEditKas()">Batal Edit</button>
 
-      <h4 style="font-size: 14px; font-weight: 700; margin-top: 24px; margin-bottom: 8px;">Riwayat Transaksi Terakhir</h4>
+      <h4 style="font-size: 14px; font-weight: 700; margin-top: 24px; margin-bottom: 8px;">Riwayat Transaksi (Klik Edit untuk Ubah / Tambah Nota)</h4>
       <div id="admin-trx-list"></div>
     </div>
 
     <!-- TAB 3: KELOLA WARGA -->
     <div id="tab-warga" class="card hidden">
-      <h3 style="font-size: 16px; font-weight: 700;">Tambah Kepala Keluarga (KK) Baru</h3>
+      <h3 id="form-warga-title" style="font-size: 16px; font-weight: 700; margin-bottom: 10px;">Tambah Kepala Keluarga (KK) Baru</h3>
+      <div id="edit-warga-banner" class="edit-banner hidden">
+        Sedang mengubah data warga. Perbarui RT, nomor urut, atau nama, lalu klik Simpan Perubahan Warga.
+      </div>
+      <input type="hidden" id="edit-warga-id" value="">
+
       <div class="grid-3">
         <div>
           <label>Wilayah RT</label>
-          <select id="warga-rt"></select>
+          <select id="warga-rt" onchange="onWargaRTChange()"></select>
         </div>
         <div>
           <label>Nomor Urut</label>
-          <input type="number" id="warga-no" placeholder="43">
+          <input type="number" id="warga-no" placeholder="43" min="1">
         </div>
         <div>
           <label>Nama Kepala Keluarga</label>
           <input type="text" id="warga-nama" placeholder="NAMA LENGKAP">
         </div>
       </div>
-      <button class="btn-primary" onclick="tambahWarga()">Tambah Warga</button>
+      <button class="btn-primary" id="btn-simpan-warga" onclick="simpanWarga()">Tambah Warga</button>
+      <button type="button" id="btn-batal-edit-warga" class="btn-cancel hidden" onclick="batalEditWarga()">Batal Edit Warga</button>
+
+      <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0 16px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
+        <h4 id="daftar-warga-title" style="font-size: 14px; font-weight: 700;">Daftar Warga Terdaftar</h4>
+        <input type="text" id="filter-admin-warga" placeholder="Cari nama / nomor..." style="max-width: 240px; padding: 8px 12px; font-size: 13px;" oninput="renderAdminWargaList()">
+      </div>
+      <div id="admin-warga-list"></div>
+    </div>
+
+    <!-- TAB 4: UBAH PASSWORD AKUN SENDIRI -->
+    <div id="tab-akun" class="card hidden">
+      <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 6px;">Ubah Password Akun (<span id="akun-username-label">-</span>)</h3>
+      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
+        Gunakan fitur ini untuk mengganti password login Anda sendiri sewaktu-waktu.
+      </p>
+      <div class="grid-2">
+        <div>
+          <label>Password Baru (Minimal 6 karakter)</label>
+          <input type="password" id="tab-new-pass" placeholder="Masukkan password baru" autocomplete="new-password">
+        </div>
+        <div>
+          <label>Ulangi Password Baru</label>
+          <input type="password" id="tab-confirm-pass" placeholder="Ketik ulang password baru" autocomplete="new-password" onkeydown="if(event.key==='Enter') simpanPasswordBaru(false)">
+        </div>
+      </div>
+      <button class="btn-primary" id="btn-tab-pass" onclick="simpanPasswordBaru(false)">Perbarui Password</button>
+    </div>
+
+    <!-- TAB 5: KHUSUS SUPER ADMIN (KELOLA & RESET PASSWORD PENGURUS) -->
+    <div id="tab-super" class="card hidden">
+      <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 6px;">Kelola & Reset Password Pengurus (Super Admin)</h3>
+      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">
+        Reset password untuk <b>admin1</b>, <b>admin2</b>, atau tambahkan akun pengurus baru. Setelah direset/dibuat, pengurus otomatis diminta membuat password baru saat pertama kali masuk.
+      </p>
+
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; margin-bottom: 20px;">
+        <h4 id="super-form-title" style="font-size: 14px; font-weight: 700; margin-bottom: 4px;">Tambah Akun Pengurus Baru / Reset Password</h4>
+        <div class="grid-2">
+          <div>
+            <label>Username Pengurus (tanpa spasi)</label>
+            <input type="text" id="super-target-user" placeholder="Contoh: admin1, admin2, atau admin3">
+          </div>
+          <div>
+            <label>Password Awal / Reset (Min. 6 karakter)</label>
+            <input type="text" id="super-target-pass" placeholder="Contoh: jimpitan123">
+          </div>
+        </div>
+        <button class="btn-primary" id="btn-super-save" onclick="superSimpanAkun()">Simpan / Reset Password Pengurus</button>
+      </div>
+
+      <h4 style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">Daftar Akun Pengurus Terdaftar</h4>
+      <div id="super-users-list"></div>
     </div>
   </div>
 </div>
@@ -213,7 +322,7 @@
 
 <script>
   // =========================================================================
-  // KONFIGURASI SUPABASE (Samakan dengan index.html)
+  // KONFIGURASI SUPABASE
   // =========================================================================
   const SUPABASE_URL = "https://prffrzszthghxzarvuwe.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_O5MSU48d9HK8zsN4kY3TRA_nzw0W22R";
@@ -221,26 +330,57 @@
   const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   let daftarRT = [];
-  let currentWargaList = [];
+  let cachedTransaksi = [];
+  let cachedAdminWarga = [];
+  let isSuperAdmin = false;
 
   function showToast(msg) {
     const t = document.getElementById("toast");
     t.innerText = msg;
     t.style.display = "block";
-    setTimeout(() => { t.style.display = "none"; }, 3200);
+    setTimeout(() => { t.style.display = "none"; }, 3600);
+  }
+
+  function getUsernameFromEmail(email) {
+    if (!email) return "admin";
+    return email.replace(DOMAIN_INTERNAL, "");
   }
 
   async function checkSession() {
     const { data: { session } } = await db.auth.getSession();
-    if (session) {
-      document.getElementById("login-section").classList.add("hidden");
-      document.getElementById("admin-section").classList.remove("hidden");
+    if (session && session.user) {
+      const uname = getUsernameFromEmail(session.user.email);
+      const meta = session.user.user_metadata || {};
+      isSuperAdmin = (uname === "admin" || meta.is_super_admin === true);
+
+      document.getElementById("active-user-badge").innerHTML =
+        `Login sebagai: <b>${uname}</b>` + (isSuperAdmin ? ` <span class="badge-role badge-super">Super Admin</span>` : "");
+      document.getElementById("active-user-badge").classList.remove("hidden");
       document.getElementById("btn-logout").classList.remove("hidden");
-      initAdminData();
+      document.getElementById("login-section").classList.add("hidden");
+
+      // Tampilkan tab khusus Super Admin jika yang login adalah 'admin'
+      document.getElementById("tab-btn-super").classList.toggle("hidden", !isSuperAdmin);
+
+      // Cek apakah user memiliki flag wajib ganti password awal
+      const mustChange = meta.must_change_password === true;
+      if (mustChange) {
+        document.getElementById("force-username").innerText = uname;
+        document.getElementById("force-pass-section").classList.remove("hidden");
+        document.getElementById("admin-section").classList.add("hidden");
+      } else {
+        document.getElementById("akun-username-label").innerText = uname;
+        document.getElementById("force-pass-section").classList.add("hidden");
+        document.getElementById("admin-section").classList.remove("hidden");
+        initAdminData();
+      }
     } else {
-      document.getElementById("login-section").classList.remove("hidden");
-      document.getElementById("admin-section").classList.add("hidden");
+      isSuperAdmin = false;
+      document.getElementById("active-user-badge").classList.add("hidden");
       document.getElementById("btn-logout").classList.add("hidden");
+      document.getElementById("force-pass-section").classList.add("hidden");
+      document.getElementById("admin-section").classList.add("hidden");
+      document.getElementById("login-section").classList.remove("hidden");
     }
   }
 
@@ -272,13 +412,51 @@
     checkSession();
   }
 
+  async function simpanPasswordBaru(isForced) {
+    const p1 = document.getElementById(isForced ? "force-new-pass" : "tab-new-pass").value;
+    const p2 = document.getElementById(isForced ? "force-confirm-pass" : "tab-confirm-pass").value;
+
+    if (!p1 || p1.length < 6) {
+      return showToast("Password baru minimal harus 6 karakter.");
+    }
+    if (p1 !== p2) {
+      return showToast("Konfirmasi password tidak cocok.");
+    }
+
+    const btn = document.getElementById(isForced ? "btn-force-pass" : "btn-tab-pass");
+    const origText = btn.innerText;
+    btn.disabled = true;
+    btn.innerText = "Menyimpan password...";
+
+    const { error } = await db.auth.updateUser({
+      password: p1,
+      data: { must_change_password: false }
+    });
+
+    btn.disabled = false;
+    btn.innerText = origText;
+
+    if (error) {
+      showToast("Gagal mengubah password: " + error.message);
+    } else {
+      showToast("Password berhasil diperbarui!");
+      document.getElementById(isForced ? "force-new-pass" : "tab-new-pass").value = "";
+      document.getElementById(isForced ? "force-confirm-pass" : "tab-confirm-pass").value = "";
+      if (isForced) {
+        checkSession();
+      }
+    }
+  }
+
   function switchTab(tabName, el) {
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     el.classList.add("active");
-    ["setoran", "kas", "warga"].forEach(t => {
+    ["setoran", "kas", "warga", "akun", "super"].forEach(t => {
       document.getElementById("tab-" + t).classList.toggle("hidden", t !== tabName);
     });
     if (tabName === "kas") loadAdminTransaksi();
+    if (tabName === "warga") loadAdminWargaList();
+    if (tabName === "super") loadSuperUsers();
   }
 
   async function initAdminData() {
@@ -293,6 +471,7 @@
     loadWargaSetoran();
   }
 
+  // ==================== TAB 1: SETORAN ====================
   async function loadWargaSetoran() {
     const rtId = document.getElementById("sel-rt").value;
     const [bulan] = document.getElementById("sel-bulan").value.split("|");
@@ -308,7 +487,6 @@
       .order("no_urut", { ascending: true });
 
     if (wErr) return showToast("Gagal memuat warga: " + wErr.message);
-    currentWargaList = wargaData;
 
     const wargaIds = wargaData.map(w => w.id);
     const { data: setoranData } = await db
@@ -372,7 +550,49 @@
     }
   }
 
+  // ==================== TAB 2: MUTASI KAS ====================
+  function mulaiEditKas(id) {
+    const trx = cachedTransaksi.find(t => t.id === id);
+    if (!trx) return;
+
+    document.getElementById("edit-kas-id").value = trx.id;
+    document.getElementById("edit-kas-old-bukti").value = trx.bukti || "";
+    document.getElementById("kas-tipe").value = trx.tipe;
+    document.getElementById("kas-tanggal").value = trx.tanggal;
+    document.getElementById("kas-ket").value = trx.keterangan;
+    document.getElementById("kas-nominal").value = trx.nominal;
+    document.getElementById("kas-file").value = "";
+
+    document.getElementById("form-kas-title").innerText = "Edit Transaksi Kas";
+    document.getElementById("edit-kas-banner").classList.remove("hidden");
+    document.getElementById("label-kas-file").innerText = trx.bukti
+      ? "Ganti Foto Nota (Biarkan kosong jika tetap pakai nota lama)"
+      : "Upload Foto Nota (Opsional)";
+    document.getElementById("btn-simpan-kas").innerText = "Simpan Perubahan";
+    document.getElementById("btn-batal-edit").classList.remove("hidden");
+
+    document.getElementById("tab-kas").scrollIntoView({ behavior: "smooth" });
+  }
+
+  function batalEditKas() {
+    document.getElementById("edit-kas-id").value = "";
+    document.getElementById("edit-kas-old-bukti").value = "";
+    document.getElementById("kas-tipe").value = "keluar";
+    document.getElementById("kas-tanggal").value = "";
+    document.getElementById("kas-ket").value = "";
+    document.getElementById("kas-nominal").value = "";
+    document.getElementById("kas-file").value = "";
+
+    document.getElementById("form-kas-title").innerText = "Catat Pemasukan Lain / Pengeluaran";
+    document.getElementById("edit-kas-banner").classList.add("hidden");
+    document.getElementById("label-kas-file").innerText = "Upload Foto Nota (Opsional)";
+    document.getElementById("btn-simpan-kas").innerText = "Simpan Transaksi Kas";
+    document.getElementById("btn-batal-edit").classList.add("hidden");
+  }
+
   async function simpanKas() {
+    const editId = document.getElementById("edit-kas-id").value;
+    const oldBukti = document.getElementById("edit-kas-old-bukti").value;
     const tipe = document.getElementById("kas-tipe").value;
     const tanggal = document.getElementById("kas-tanggal").value.trim();
     const keterangan = document.getElementById("kas-ket").value.trim();
@@ -387,50 +607,71 @@
     btn.disabled = true;
     btn.innerText = "Menyimpan...";
 
-    let buktiUrl = "";
+    let buktiUrl = editId ? oldBukti : "";
     if (fileInput.files.length > 0) {
       const file = fileInput.files[0];
       const fileName = Date.now() + "_" + file.name.replace(/[^a-zA-Z0-9.]/g, "_");
       const { error: upErr } = await db.storage.from("nota").upload(fileName, file);
       if (upErr) {
         btn.disabled = false;
-        btn.innerText = "Simpan Transaksi Kas";
+        btn.innerText = editId ? "Simpan Perubahan" : "Simpan Transaksi Kas";
         return showToast("Gagal upload nota (pastikan bucket 'nota' sudah dibuat): " + upErr.message);
       }
       const { data: pubData } = db.storage.from("nota").getPublicUrl(fileName);
       buktiUrl = pubData.publicUrl;
     }
 
-    const { error } = await db.from("transaksi_kas").insert([{
-      tanggal, keterangan, nominal, tipe, bukti: buktiUrl
-    }]);
+    let error = null;
+    if (editId) {
+      const res = await db
+        .from("transaksi_kas")
+        .update({ tanggal, keterangan, nominal, tipe, bukti: buktiUrl })
+        .eq("id", parseInt(editId, 10));
+      error = res.error;
+    } else {
+      const res = await db
+        .from("transaksi_kas")
+        .insert([{ tanggal, keterangan, nominal, tipe, bukti: buktiUrl }]);
+      error = res.error;
+    }
 
     btn.disabled = false;
-    btn.innerText = "Simpan Transaksi Kas";
+    btn.innerText = editId ? "Simpan Perubahan" : "Simpan Transaksi Kas";
 
     if (error) {
       showToast("Gagal menyimpan transaksi: " + error.message);
     } else {
-      showToast("Transaksi kas berhasil dicatat!");
-      document.getElementById("kas-ket").value = "";
-      document.getElementById("kas-nominal").value = "";
-      fileInput.value = "";
+      showToast(editId ? "Transaksi berhasil diperbarui!" : "Transaksi kas berhasil dicatat!");
+      batalEditKas();
       loadAdminTransaksi();
     }
   }
 
   async function loadAdminTransaksi() {
-    const { data } = await db.from("transaksi_kas").select("*").order("id", { ascending: false }).limit(20);
+    const { data } = await db.from("transaksi_kas").select("*").order("id", { ascending: false }).limit(50);
+    cachedTransaksi = data || [];
     const box = document.getElementById("admin-trx-list");
-    box.innerHTML = (data || []).map(t => `
+
+    if (cachedTransaksi.length === 0) {
+      box.innerHTML = "<p style='color:var(--text-muted);font-size:13px;'>Belum ada transaksi.</p>";
+      return;
+    }
+
+    box.innerHTML = cachedTransaksi.map(t => `
       <div class="trx-row">
         <div>
-          <div style="font-weight:600;font-size:13px;">${t.keterangan} (${t.tanggal})</div>
-          <div style="font-size:12px;color:${t.tipe === 'masuk' ? 'var(--primary)' : 'var(--danger)'};font-weight:700;">
+          <div style="font-weight:600;font-size:13px;">
+            ${t.keterangan} (${t.tanggal})
+            ${t.bukti ? `<a href="${t.bukti}" target="_blank" class="badge-nota">Lihat Nota</a>` : `<span style="font-size:11px;color:#94a3b8;margin-left:6px;">(Tanpa nota)</span>`}
+          </div>
+          <div style="font-size:12px;color:${t.tipe === 'masuk' ? 'var(--primary)' : 'var(--danger)'};font-weight:700;margin-top:2px;">
             ${t.tipe.toUpperCase()} - Rp ${Number(t.nominal).toLocaleString("id-ID")}
           </div>
         </div>
-        <button class="btn-sm btn-danger" onclick="hapusTransaksi(${t.id})">Hapus</button>
+        <div class="trx-actions">
+          <button class="btn-sm btn-edit" onclick="mulaiEditKas(${t.id})">Edit</button>
+          <button class="btn-sm btn-danger" onclick="hapusTransaksi(${t.id})">Hapus</button>
+        </div>
       </div>
     `).join("");
   }
@@ -440,24 +681,250 @@
     const { error } = await db.from("transaksi_kas").delete().eq("id", id);
     if (!error) {
       showToast("Transaksi dihapus.");
+      if (document.getElementById("edit-kas-id").value == id) batalEditKas();
       loadAdminTransaksi();
     }
   }
 
-  async function tambahWarga() {
+  // ==================== TAB 3: KELOLA WARGA ====================
+  function onWargaRTChange() {
+    const editId = document.getElementById("edit-warga-id").value;
+    if (!editId) {
+      loadAdminWargaList();
+    }
+  }
+
+  async function loadAdminWargaList(autoFillNextNo = true) {
+    const rtId = parseInt(document.getElementById("warga-rt").value, 10);
+    const rtObj = daftarRT.find(r => r.id === rtId);
+    document.getElementById("daftar-warga-title").innerText = "Daftar Warga " + (rtObj ? rtObj.wilayah : "");
+
+    const box = document.getElementById("admin-warga-list");
+    box.innerHTML = "<p style='color:var(--text-muted);font-size:13px;'>Memuat daftar warga...</p>";
+
+    const { data, error } = await db
+      .from("warga")
+      .select("id, rt_id, no_urut, nama")
+      .eq("rt_id", rtId)
+      .order("no_urut", { ascending: true });
+
+    if (error) {
+      box.innerHTML = "<p style='color:var(--danger);font-size:13px;'>Gagal memuat warga.</p>";
+      return;
+    }
+
+    cachedAdminWarga = data || [];
+
+    if (autoFillNextNo && !document.getElementById("edit-warga-id").value) {
+      const maxNo = cachedAdminWarga.reduce((max, w) => Math.max(max, w.no_urut), 0);
+      document.getElementById("warga-no").value = maxNo + 1;
+    }
+
+    renderAdminWargaList();
+  }
+
+  function renderAdminWargaList() {
+    const keyword = document.getElementById("filter-admin-warga").value.trim().toLowerCase();
+    const box = document.getElementById("admin-warga-list");
+
+    const filtered = cachedAdminWarga.filter(w =>
+      !keyword ||
+      w.nama.toLowerCase().includes(keyword) ||
+      String(w.no_urut).includes(keyword)
+    );
+
+    if (filtered.length === 0) {
+      box.innerHTML = "<p style='color:var(--text-muted);font-size:13px;'>Tidak ada data warga.</p>";
+      return;
+    }
+
+    box.innerHTML = filtered.map(w => `
+      <div class="trx-row">
+        <div style="font-weight:600;font-size:14px;">
+          <span style="color:var(--text-muted);margin-right:4px;">${w.no_urut}.</span> ${w.nama}
+        </div>
+        <div class="trx-actions">
+          <button class="btn-sm btn-edit" onclick="mulaiEditWarga(${w.id})">Ubah</button>
+          <button class="btn-sm btn-danger" onclick="hapusWarga(${w.id}, '${w.nama.replace(/'/g, "\'")}')">Hapus</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function mulaiEditWarga(id) {
+    const w = cachedAdminWarga.find(item => item.id === id);
+    if (!w) return;
+
+    document.getElementById("edit-warga-id").value = w.id;
+    document.getElementById("warga-rt").value = w.rt_id;
+    document.getElementById("warga-no").value = w.no_urut;
+    document.getElementById("warga-nama").value = w.nama;
+
+    document.getElementById("form-warga-title").innerText = "Ubah Data Warga";
+    document.getElementById("edit-warga-banner").classList.remove("hidden");
+    document.getElementById("btn-simpan-warga").innerText = "Simpan Perubahan Warga";
+    document.getElementById("btn-batal-edit-warga").classList.remove("hidden");
+
+    document.getElementById("tab-warga").scrollIntoView({ behavior: "smooth" });
+  }
+
+  function batalEditWarga() {
+    document.getElementById("edit-warga-id").value = "";
+    document.getElementById("warga-nama").value = "";
+
+    document.getElementById("form-warga-title").innerText = "Tambah Kepala Keluarga (KK) Baru";
+    document.getElementById("edit-warga-banner").classList.add("hidden");
+    document.getElementById("btn-simpan-warga").innerText = "Tambah Warga";
+    document.getElementById("btn-batal-edit-warga").classList.add("hidden");
+
+    loadAdminWargaList(true);
+  }
+
+  async function simpanWarga() {
+    const editId = document.getElementById("edit-warga-id").value;
     const rt_id = parseInt(document.getElementById("warga-rt").value, 10);
     const no_urut = parseInt(document.getElementById("warga-no").value, 10);
     const nama = document.getElementById("warga-nama").value.trim().toUpperCase();
 
     if (!no_urut || !nama) return showToast("Nomor urut dan nama warga wajib diisi.");
 
-    const { error } = await db.from("warga").insert([{ rt_id, no_urut, nama }]);
-    if (error) {
-      showToast("Gagal menambah warga: " + error.message);
+    const btn = document.getElementById("btn-simpan-warga");
+    btn.disabled = true;
+    btn.innerText = "Menyimpan...";
+
+    let error = null;
+    if (editId) {
+      const res = await db
+        .from("warga")
+        .update({ rt_id, no_urut, nama })
+        .eq("id", parseInt(editId, 10));
+      error = res.error;
     } else {
-      showToast("Warga berhasil ditambahkan!");
-      document.getElementById("warga-no").value = "";
-      document.getElementById("warga-nama").value = "";
+      const res = await db
+        .from("warga")
+        .insert([{ rt_id, no_urut, nama }]);
+      error = res.error;
+    }
+
+    btn.disabled = false;
+    btn.innerText = editId ? "Simpan Perubahan Warga" : "Tambah Warga";
+
+    if (error) {
+      if (error.message.includes("unik_warga_rt")) {
+        showToast("Nomor urut " + no_urut + " sudah dipakai warga lain di RT ini.");
+      } else {
+        showToast("Gagal menyimpan warga: " + error.message);
+      }
+    } else {
+      showToast(editId ? "Data warga berhasil diperbarui!" : "Warga baru berhasil ditambahkan!");
+      batalEditWarga();
+      loadWargaSetoran();
+    }
+  }
+
+  async function hapusWarga(id, nama) {
+    if (!confirm("Hapus warga '" + nama + "'?
+
+PERHATIAN: Seluruh riwayat setoran jimpitan milik warga ini juga akan ikut terhapus.")) return;
+
+    const { error } = await db.from("warga").delete().eq("id", id);
+    if (error) {
+      showToast("Gagal menghapus warga: " + error.message);
+    } else {
+      showToast("Warga '" + nama + "' berhasil dihapus.");
+      if (document.getElementById("edit-warga-id").value == id) batalEditWarga();
+      else loadAdminWargaList(true);
+      loadWargaSetoran();
+    }
+  }
+
+  // ==================== TAB 5: SUPER ADMIN KELOLA PENGURUS ====================
+  async function loadSuperUsers() {
+    const box = document.getElementById("super-users-list");
+    box.innerHTML = "<p style='color:var(--text-muted);font-size:13px;'>Memuat daftar pengurus...</p>";
+
+    const { data, error } = await db.rpc("super_list_admins");
+    if (error) {
+      box.innerHTML = `<p style='color:var(--danger);font-size:13px;'>Gagal memuat daftar pengurus: ${error.message}. Pastikan fungsi SQL Super Admin sudah dijalankan.</p>`;
+      return;
+    }
+
+    if (!data || data.length === 0) {
+      box.innerHTML = "<p style='color:var(--text-muted);font-size:13px;'>Belum ada akun pengurus.</p>";
+      return;
+    }
+
+    box.innerHTML = data.map(u => {
+      const uname = getUsernameFromEmail(u.email);
+      const isMainSuper = (uname === "admin");
+      return `
+        <div class="trx-row">
+          <div>
+            <div style="font-weight:700;font-size:14px;">
+              ${uname}
+              ${isMainSuper ? `<span class="badge-role badge-super">Super Admin</span>` : ""}
+            </div>
+            <div style="margin-top:4px;">
+              ${u.must_change
+                ? `<span class="badge-status-warn">Menunggu ganti password awal</span>`
+                : `<span class="badge-status-ok">Password aktif</span>`
+              }
+            </div>
+          </div>
+          <div class="trx-actions">
+            <button class="btn-sm btn-edit" onclick="pilihResetUser('${uname}')">Reset Password</button>
+            ${!isMainSuper ? `<button class="btn-sm btn-danger" onclick="superHapusAkun('${uname}')">Hapus</button>` : ""}
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function pilihResetUser(uname) {
+    document.getElementById("super-target-user").value = uname;
+    document.getElementById("super-target-pass").value = "";
+    document.getElementById("super-target-pass").focus();
+    showToast("Masukkan password sementara untuk " + uname + ", lalu klik Simpan.");
+  }
+
+  async function superSimpanAkun() {
+    const rawUser = document.getElementById("super-target-user").value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+    const newPass = document.getElementById("super-target-pass").value;
+
+    if (!rawUser) return showToast("Username wajib diisi (huruf kecil/angka).");
+    if (!newPass || newPass.length < 6) return showToast("Password minimal 6 karakter.");
+
+    const btn = document.getElementById("btn-super-save");
+    btn.disabled = true;
+    btn.innerText = "Memproses...";
+
+    const { data, error } = await db.rpc("super_upsert_admin", {
+      target_username: rawUser,
+      new_password: newPass
+    });
+
+    btn.disabled = false;
+    btn.innerText = "Simpan / Reset Password Pengurus";
+
+    if (error) {
+      showToast("Gagal: " + error.message);
+    } else {
+      showToast(data || ("Akun " + rawUser + " berhasil diperbarui!"));
+      document.getElementById("super-target-user").value = "";
+      document.getElementById("super-target-pass").value = "";
+      loadSuperUsers();
+    }
+  }
+
+  async function superHapusAkun(uname) {
+    if (!confirm("Hapus akun pengurus '" + uname + "'? Akun ini tidak akan bisa login lagi.")) return;
+
+    const { error } = await db.rpc("super_delete_admin", { target_username: uname });
+    if (error) {
+      showToast("Gagal menghapus akun: " + error.message);
+    } else {
+      showToast("Akun " + uname + " berhasil dihapus.");
+      loadSuperUsers();
     }
   }
 
