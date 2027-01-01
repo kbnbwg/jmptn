@@ -334,6 +334,15 @@
   let cachedAdminWarga = [];
   let isSuperAdmin = false;
 
+  function escHtml(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   function showToast(msg) {
     const t = document.getElementById("toast");
     t.innerText = msg;
@@ -356,7 +365,7 @@
         isSuperAdmin = (uname === "admin" || meta.is_super_admin === true);
 
         document.getElementById("active-user-badge").innerHTML =
-          "Login sebagai: <b>" + uname + "</b>" + (isSuperAdmin ? ' <span class="badge-role badge-super">Super Admin</span>' : "");
+          "Login sebagai: <b>" + escHtml(uname) + "</b>" + (isSuperAdmin ? ' <span class="badge-role badge-super">Super Admin</span>' : "");
         document.getElementById("active-user-badge").classList.remove("hidden");
         document.getElementById("btn-logout").classList.remove("hidden");
         document.getElementById("login-section").classList.add("hidden");
@@ -475,7 +484,7 @@
     daftarRT = res.data || [];
 
     const options = daftarRT.map(function(r) {
-      return '<option value="' + r.id + '">' + r.wilayah + '</option>';
+      return '<option value="' + r.id + '">' + escHtml(r.wilayah) + '</option>';
     }).join("");
     document.getElementById("sel-rt").innerHTML = options;
     document.getElementById("warga-rt").innerHTML = options;
@@ -515,7 +524,7 @@
     container.innerHTML = wargaData.map(function(w) {
       const val = mapNom.has(w.id) ? mapNom.get(w.id) : 0;
       return '<div class="warga-row">' +
-        '<div class="warga-info">' + w.no_urut + '. ' + w.nama + '</div>' +
+        '<div class="warga-info">' + w.no_urut + '. ' + escHtml(w.nama) + '</div>' +
         '<input type="number" class="nom-input" data-warga-id="' + w.id + '" value="' + val + '" step="500" min="0">' +
       '</div>';
     }).join("");
@@ -671,14 +680,14 @@
 
     box.innerHTML = cachedTransaksi.map(function(t) {
       const notaBadge = t.bukti
-        ? '<a href="' + t.bukti + '" target="_blank" class="badge-nota">Lihat Nota</a>'
+        ? '<a href="' + escHtml(t.bukti) + '" target="_blank" class="badge-nota">Lihat Nota</a>'
         : '<span style="font-size:11px;color:#94a3b8;margin-left:6px;">(Tanpa nota)</span>';
       const colorVar = t.tipe === "masuk" ? "var(--primary)" : "var(--danger)";
       return '<div class="trx-row">' +
         '<div>' +
-          '<div style="font-weight:600;font-size:13px;">' + t.keterangan + ' (' + t.tanggal + ') ' + notaBadge + '</div>' +
+          '<div style="font-weight:600;font-size:13px;">' + escHtml(t.keterangan) + ' (' + escHtml(t.tanggal) + ') ' + notaBadge + '</div>' +
           '<div style="font-size:12px;color:' + colorVar + ';font-weight:700;margin-top:2px;">' +
-            t.tipe.toUpperCase() + ' - Rp ' + Number(t.nominal).toLocaleString("id-ID") +
+            escHtml(t.tipe).toUpperCase() + ' - Rp ' + Number(t.nominal).toLocaleString("id-ID") +
           '</div>' +
         '</div>' +
         '<div class="trx-actions">' +
@@ -753,14 +762,13 @@
     }
 
     box.innerHTML = filtered.map(function(w) {
-      const safeNama = w.nama.replace(/'/g, "\'");
       return '<div class="trx-row">' +
         '<div style="font-weight:600;font-size:14px;">' +
-          '<span style="color:var(--text-muted);margin-right:4px;">' + w.no_urut + '.</span> ' + w.nama +
+          '<span style="color:var(--text-muted);margin-right:4px;">' + w.no_urut + '.</span> ' + escHtml(w.nama) +
         '</div>' +
         '<div class="trx-actions">' +
           '<button class="btn-sm btn-edit" onclick="mulaiEditWarga(' + w.id + ')">Ubah</button>' +
-          '<button class="btn-sm btn-danger" onclick="hapusWarga(' + w.id + ', '' + safeNama + '')">Hapus</button>' +
+          '<button class="btn-sm btn-danger" onclick="hapusWargaById(' + w.id + ')">Hapus</button>' +
         '</div>' +
       '</div>';
     }).join("");
@@ -837,7 +845,9 @@
     }
   }
 
-  async function hapusWarga(id, nama) {
+  async function hapusWargaById(id) {
+    const w = cachedAdminWarga.find(function(item) { return item.id === id; });
+    const nama = w ? w.nama : "warga ini";
     if (!confirm("Hapus warga '" + nama + "'?
 
 PERHATIAN: Seluruh riwayat setoran jimpitan milik warga ini juga akan ikut terhapus.")) return;
@@ -860,7 +870,7 @@ PERHATIAN: Seluruh riwayat setoran jimpitan milik warga ini juga akan ikut terha
 
     const res = await db.rpc("super_list_admins");
     if (res.error) {
-      box.innerHTML = '<p style="color:var(--danger);font-size:13px;">Gagal memuat daftar pengurus: ' + res.error.message + '. Pastikan fungsi SQL Super Admin sudah dijalankan.</p>';
+      box.innerHTML = '<p style="color:var(--danger);font-size:13px;">Gagal memuat daftar pengurus: ' + escHtml(res.error.message) + '. Pastikan fungsi SQL Super Admin sudah dijalankan.</p>';
       return;
     }
 
@@ -877,17 +887,17 @@ PERHATIAN: Seluruh riwayat setoran jimpitan milik warga ini juga akan ikut terha
         ? '<span class="badge-status-warn">Menunggu ganti password awal</span>'
         : '<span class="badge-status-ok">Password aktif</span>';
       const delBtn = !isMainSuper
-        ? '<button class="btn-sm btn-danger" onclick="superHapusAkun('' + uname + '')">Hapus</button>'
+        ? '<button class="btn-sm btn-danger" data-uname="' + escHtml(uname) + '" onclick="superHapusAkun(this.dataset.uname)">Hapus</button>'
         : '';
       return '<div class="trx-row">' +
         '<div>' +
-          '<div style="font-weight:700;font-size:14px;">' + uname +
+          '<div style="font-weight:700;font-size:14px;">' + escHtml(uname) +
             (isMainSuper ? ' <span class="badge-role badge-super">Super Admin</span>' : '') +
           '</div>' +
           '<div style="margin-top:4px;">' + statusBadge + '</div>' +
         '</div>' +
         '<div class="trx-actions">' +
-          '<button class="btn-sm btn-edit" onclick="pilihResetUser('' + uname + '')">Reset Password</button>' +
+          '<button class="btn-sm btn-edit" data-uname="' + escHtml(uname) + '" onclick="pilihResetUser(this.dataset.uname)">Reset Password</button>' +
           delBtn +
         '</div>' +
       '</div>';
