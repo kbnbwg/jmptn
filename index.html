@@ -1,180 +1,307 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Jimpitan Dusun Kebonbawang</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-  :root {
-    --primary: #15803d;
-    --primary-dark: #14532d;
-    --primary-light: #dcfce7;
-    --bg: #f1f5f9;
-    --surface: #ffffff;
-    --text-main: #0f172a;
-    --text-muted: #64748b;
-    --border: #e2e8f0;
-    --danger: #dc2626;
-    --danger-light: #fee2e2;
-  }
-  * { box-sizing: border-box; font-family: 'Inter', sans-serif; margin: 0; padding: 0; }
-  body { background: var(--bg); color: var(--text-main); padding-bottom: 40px; }
-  .header {
-    background: linear-gradient(135deg, var(--primary-dark), var(--primary));
-    color: white; padding: 28px 20px 36px; border-bottom-left-radius: 24px; border-bottom-right-radius: 24px;
-    box-shadow: 0 4px 12px rgba(20, 83, 45, 0.15);
-  }
-  .header-inner { max-width: 800px; margin: auto; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-  .header h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
-  .header p { font-size: 13px; opacity: 0.9; margin-top: 4px; }
-  .badge-update {
-    display: inline-block; background: rgba(255,255,255,0.18); backdrop-filter: blur(4px);
-    padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; margin-top: 12px;
-  }
-  .btn-admin-link {
-    background: rgba(255,255,255,0.15); color: white; text-decoration: none;
-    padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 600;
-    border: 1px solid rgba(255,255,255,0.25); white-space: nowrap; transition: 0.2s;
-  }
-  .btn-admin-link:hover { background: rgba(255,255,255,0.28); }
-  .container { max-width: 800px; margin: -20px auto 0; padding: 0 16px; }
-  .card {
-    background: var(--surface); border-radius: 16px; padding: 20px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid var(--border); margin-bottom: 16px;
-  }
-  .section-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
-  .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
-  .stat-box { background: var(--surface); padding: 14px; border-radius: 14px; border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
-  .stat-label { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
-  .stat-val { font-size: 16px; font-weight: 800; margin-top: 6px; color: var(--text-main); word-break: break-word; }
-  .stat-val.green { color: var(--primary); }
-  .stat-val.red { color: var(--danger); }
-  .filter-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; scrollbar-width: none; }
-  .filter-scroll::-webkit-scrollbar { display: none; }
-  .pill {
-    padding: 7px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer;
-    border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); white-space: nowrap; transition: 0.2s;
-  }
-  .pill.active { background: var(--primary); color: white; border-color: var(--primary); }
-  .rt-item {
-    display: flex; justify-content: space-between; align-items: center; padding: 14px;
-    border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px; cursor: pointer; transition: 0.15s;
-  }
-  .rt-item:hover { border-color: var(--primary); background: #f8fafc; }
-  .rt-name { font-weight: 700; font-size: 15px; }
-  .rt-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
-  .rt-amount { font-weight: 800; font-size: 15px; color: var(--primary); }
-  .trx-item { display: flex; justify-content: space-between; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--border); gap: 12px; }
-  .trx-item:last-child { border-bottom: none; padding-bottom: 0; }
-  .trx-desc { font-weight: 600; font-size: 14px; }
-  .trx-date { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
-  .trx-nom { font-weight: 700; font-size: 14px; white-space: nowrap; }
-  .trx-nom.masuk { color: var(--primary); }
-  .trx-nom.keluar { color: var(--danger); }
-  .btn-bukti {
-    display: inline-block; margin-top: 5px; font-size: 11px; font-weight: 600;
-    color: var(--primary); background: var(--primary-light); padding: 3px 8px; border-radius: 6px; text-decoration: none;
-  }
-  .btn-back {
-    background: var(--bg); border: 1px solid var(--border); padding: 8px 14px; border-radius: 10px;
-    font-weight: 600; font-size: 13px; cursor: pointer; margin-bottom: 14px; display: inline-flex; align-items: center; gap: 6px;
-  }
-  .search-input {
-    width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--border);
-    font-size: 14px; margin-bottom: 14px; outline: none;
-  }
-  .search-input:focus { border-color: var(--primary); }
-  .warga-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
-  .warga-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .warga-nama { font-weight: 700; font-size: 14px; }
-  .warga-total { font-weight: 800; font-size: 14px; color: var(--primary); white-space: nowrap; }
-  .minggu-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .m-badge { font-size: 11px; padding: 4px 8px; border-radius: 6px; font-weight: 600; }
-  .m-badge.lunas { background: var(--primary-light); color: var(--primary-dark); }
-  .m-badge.kosong { background: #f1f5f9; color: #94a3b8; }
-  .hidden { display: none; }
-  .loading { text-align: center; padding: 40px 20px; color: var(--text-muted); font-size: 14px; }
-  @media (max-width: 520px) {
-    .summary-grid { grid-template-columns: 1fr; }
-    .stat-box { display: flex; justify-content: space-between; align-items: center; }
-    .stat-val { margin-top: 0; }
-  }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jimpitan Warga — Dusun Kebonbawang</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --primary-grad: linear-gradient(135deg, #065f46 0%, #0f766e 50%, #0284c7 100%);
+      --btn-grad: linear-gradient(135deg, #059669 0%, #0284c7 100%);
+      --bg: #f0f9ff;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --green: #059669;
+      --red: #dc2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { background: linear-gradient(180deg, #e0f2fe 0%, #f8fafc 300px); color: var(--text); padding-bottom: 48px; min-height: 100vh; }
+
+    header {
+      background: var(--primary-grad);
+      color: #fff;
+      padding: 24px 20px 64px;
+      border-bottom-left-radius: 28px;
+      border-bottom-right-radius: 28px;
+      box-shadow: 0 10px 25px rgba(15, 118, 110, 0.22);
+    }
+    .header-inner {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    header h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.4px; }
+    header p { font-size: 13px; color: #ccfbf1; margin-top: 2px; font-weight: 500; }
+    .update-badge {
+      display: inline-block;
+      margin-top: 10px;
+      background: rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(4px);
+      padding: 4px 12px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #f0fdfa;
+    }
+    .btn-admin {
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: 0.15s;
+    }
+    .btn-admin:hover { background: rgba(255, 255, 255, 0.32); }
+
+    .container { max-width: 820px; margin: -44px auto 0; padding: 0 16px; }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 600px) {
+      .summary-grid { grid-template-columns: 1fr; }
+    }
+    .sum-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px 18px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+      position: relative;
+      overflow: hidden;
+    }
+    .sum-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 4px;
+    }
+    .sum-card.masuk::before { background: linear-gradient(90deg, #10b981, #34d399); }
+    .sum-card.keluar::before { background: linear-gradient(90deg, #ef4444, #f87171); }
+    .sum-card.saldo::before { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+    .sum-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .sum-val { font-size: 20px; font-weight: 800; margin-top: 6px; }
+    .sum-card.masuk .sum-val { color: var(--green); }
+    .sum-card.keluar .sum-val { color: var(--red); }
+    .sum-card.saldo .sum-val { color: #0369a1; }
+
+    .card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .section-title { font-size: 16px; font-weight: 800; margin-bottom: 12px; color: #0f172a; }
+
+    .filter-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+    }
+    .filter-scroll::-webkit-scrollbar { height: 5px; }
+    .filter-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+    .filter-btn {
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid transparent;
+      padding: 7px 14px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .filter-btn:hover { background: #e2e8f0; }
+    .filter-btn.active {
+      background: var(--btn-grad);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+    }
+
+    .rt-list { display: flex; flex-direction: column; gap: 10px; }
+    .rt-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .rt-item:hover {
+      border-color: #38bdf8;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 15px rgba(2, 132, 199, 0.08);
+    }
+    .rt-name { font-size: 15px; font-weight: 800; color: #0f172a; }
+    .rt-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .rt-amount { font-size: 15px; font-weight: 800; color: var(--primary); }
+
+    .search-box {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    .search-box:focus { outline: none; border-color: #0284c7; }
+
+    .btn-back {
+      background: #f1f5f9;
+      color: #334155;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 12px;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; font-weight: 700; color: #475569; font-size: 12px; }
+    .warga-detail-row td { background: #f0f9ff; font-size: 12px; color: #334155; }
+    .minggu-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .m-badge {
+      background: #fff;
+      border: 1px solid #bae6fd;
+      padding: 4px 8px;
+      border-radius: 7px;
+      font-weight: 600;
+      color: #0369a1;
+    }
+
+    .trx-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+    }
+    .trx-item:last-child { border-bottom: none; }
+    .trx-ket { font-size: 14px; font-weight: 700; }
+    .trx-tgl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .trx-nom { font-size: 14px; font-weight: 800; text-align: right; }
+    .trx-nom.masuk { color: var(--green); }
+    .trx-nom.keluar { color: var(--red); }
+    .nota-link {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #0284c7;
+      text-decoration: none;
+      background: #e0f2fe;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .hidden { display: none !important; }
+  </style>
 </head>
 <body>
 
-<div class="header">
+<header>
   <div class="header-inner">
     <div>
       <h1>Jimpitan Warga</h1>
       <p>Dusun Kebonbawang</p>
-      <div class="badge-update" id="app-update">Memuat data...</div>
+      <div class="update-badge" id="app-update">Memuat data...</div>
     </div>
-    <a href="admin.html" class="btn-admin-link">Admin</a>
+    <a href="admin.html" class="btn-admin">Admin</a>
   </div>
-</div>
+</header>
 
 <div class="container">
-  <div id="loading-box" class="card loading">Menghubungkan ke database...</div>
-
-  <!-- VIEW 1: DASHBOARD UTAMA -->
-  <div id="view-dashboard" class="hidden">
-    <div class="summary-grid">
-      <div class="stat-box">
-        <div class="stat-label">Total Masuk</div>
-        <div class="stat-val green" id="stat-masuk">Rp 0</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Pengeluaran</div>
-        <div class="stat-val red" id="stat-keluar">Rp 0</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Saldo Kas</div>
-        <div class="stat-val" id="stat-saldo">Rp 0</div>
-      </div>
+  <!-- RINGKASAN SALDO -->
+  <div class="summary-grid">
+    <div class="sum-card masuk">
+      <div class="sum-label">Total Masuk</div>
+      <div class="sum-val" id="sum-masuk">Rp 0</div>
     </div>
-
-    <div class="card">
-      <div class="section-title">
-        <span>Rekapitulasi Per RT</span>
-      </div>
-      <div class="filter-scroll" id="bulan-filters"></div>
-      <div id="rt-list"></div>
+    <div class="sum-card keluar">
+      <div class="sum-label">Pengeluaran</div>
+      <div class="sum-val" id="sum-keluar">Rp 0</div>
     </div>
-
-    <div class="card">
-      <div class="section-title">
-        <span>Mutasi Kas Dusun</span>
-      </div>
-      <div class="filter-scroll">
-        <button class="pill active" onclick="setFilterKas('SEMUA', this)">Semua</button>
-        <button class="pill" onclick="setFilterKas('masuk', this)">Pemasukan</button>
-        <button class="pill" onclick="setFilterKas('keluar', this)">Pengeluaran</button>
-      </div>
-      <div id="trx-list"></div>
+    <div class="sum-card saldo">
+      <div class="sum-label">Saldo Kas</div>
+      <div class="sum-val" id="sum-saldo">Rp 0</div>
     </div>
   </div>
 
-  <!-- VIEW 2: DETAIL PER RT -->
-  <div id="view-detail" class="hidden">
-    <button class="btn-back" onclick="kembaliKeDashboard()">&larr; Kembali ke Rekap Dusun</button>
-    <div class="card">
-      <div class="section-title">
-        <span id="detail-rt-title">RT 01 RW 06</span>
-        <span class="rt-amount" id="detail-rt-total">Rp 0</span>
+  <!-- REKAPITULASI PER RT -->
+  <div id="view-rt-list" class="card">
+    <div class="section-title">Rekapitulasi Per RT</div>
+    <div class="filter-scroll" id="bulan-filters"></div>
+    <div class="rt-list" id="rt-container"></div>
+  </div>
+
+  <!-- DETAIL WARGA PER RT -->
+  <div id="view-rt-detail" class="card hidden">
+    <button class="btn-back" onclick="tutupDetailRT()">&larr; Kembali ke Daftar RT</button>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+      <div>
+        <h2 id="detail-rt-title" style="font-size:18px; font-weight:800;">RT 01 RW 06</h2>
+        <p id="detail-rt-sub" style="font-size:12px; color:var(--muted);">Filter: Semua Bulan</p>
       </div>
-      <div class="filter-scroll" id="detail-bulan-filters"></div>
-      <input type="text" class="search-input" id="search-warga" placeholder="Cari nama warga..." oninput="renderDetailWarga()">
-      <div id="warga-list"></div>
+      <div id="detail-rt-total" style="font-size:17px; font-weight:800; color:var(--primary);">Rp 0</div>
     </div>
+    <input type="text" class="search-box" id="search-warga" placeholder="Cari nama warga..." oninput="renderTabelWarga()">
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:45px;">No</th>
+            <th>Nama Warga</th>
+            <th style="text-align:right;">Total Setoran</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-warga-detail"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- MUTASI KAS & PENGELUARAN -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+      <div class="section-title" style="margin-bottom:0;">Riwayat Mutasi Kas</div>
+      <div style="display:flex; gap:6px;">
+        <button class="filter-btn active" data-tipe="SEMUA" onclick="setFilterKas('SEMUA', this)">Semua</button>
+        <button class="filter-btn" data-tipe="masuk" onclick="setFilterKas('masuk', this)">Masuk</button>
+        <button class="filter-btn" data-tipe="keluar" onclick="setFilterKas('keluar', this)">Keluar</button>
+      </div>
+    </div>
+    <div id="trx-container"></div>
   </div>
 </div>
 
 <script>
   // =========================================================================
-  // KONFIGURASI SUPABASE (Ganti dengan Project URL & Anon Key Supabase Anda)
+  // KONFIGURASI SUPABASE
   // =========================================================================
   const SUPABASE_URL = "https://prffrzszthghxzarvuwe.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_O5MSU48d9HK8zsN4kY3TRA_nzw0W22R";
@@ -185,40 +312,50 @@
   let selectedTipeKas = "SEMUA";
   let curRT = "";
 
-  function rp(n) { return "Rp " + Number(n || 0).toLocaleString("id-ID"); }
+  function rp(n) {
+    return "Rp " + Number(n || 0).toLocaleString("id-ID");
+  }
+
+  function escHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
 
   function cariDataBulan(rincianObj, namaBulanTarget) {
-    const kunci = Object.keys(rincianObj).find(k =>
-      k.toUpperCase() === namaBulanTarget.toUpperCase()
-    );
+    const kunci = Object.keys(rincianObj).find(function(k) {
+      return k.toUpperCase() === namaBulanTarget.toUpperCase();
+    });
     return kunci ? rincianObj[kunci] : null;
   }
 
-  // Supabase membatasi 1000 baris per query default; fungsi ini mengambil seluruh baris setoran secara otomatis
   async function fetchAllSetoran() {
-    let allRows = [];
+    let all = [];
     let from = 0;
     const step = 1000;
     while (true) {
-      const { data, error } = await db
+      const res = await db
         .from("setoran_jimpitan")
         .select("warga_id, bulan, urutan_bulan, minggu, nominal, updated_at")
         .range(from, from + step - 1);
-      if (error) throw error;
-      allRows = allRows.concat(data);
-      if (data.length < step) break;
+      if (res.error) throw res.error;
+      all = all.concat(res.data || []);
+      if (!res.data || res.data.length < step) break;
       from += step;
     }
-    return allRows;
+    return all;
   }
 
   async function init() {
     try {
-      const [resRT, resWarga, allSetoran, resTrx] = await Promise.all([
+      const [resRT, resWarga, allSetoran, resTrx, resPeriode] = await Promise.all([
         db.from("rt").select("id, wilayah").order("id", { ascending: true }),
         db.from("warga").select("id, rt_id, no_urut, nama").order("no_urut", { ascending: true }),
         fetchAllSetoran(),
-        db.from("transaksi_kas").select("*").order("id", { ascending: false })
+        db.from("transaksi_kas").select("*").order("id", { ascending: false }),
+        db.from("master_periode").select("nama, urutan").eq("jenis", "bulan").order("urutan", { ascending: true })
       ]);
 
       if (resRT.error) throw resRT.error;
@@ -226,38 +363,43 @@
       if (resTrx.error) throw resTrx.error;
 
       const mapBulan = new Map();
-      let latestDate = null;
+      // Masukkan daftar bulan resmi dari master_periode terlebih dahulu agar bulan baru langsung tampil
+      (resPeriode.data || []).forEach(function(p) {
+        mapBulan.set(p.nama, Number(p.urutan || 1));
+      });
 
-      // Kelompokkan setoran per warga_id
-      const setoranByWarga = new Map();
-      allSetoran.forEach(s => {
-        if (!setoranByWarga.has(s.warga_id)) setoranByWarga.set(s.warga_id, []);
-        setoranByWarga.get(s.warga_id).push(s);
-        mapBulan.set(s.bulan, s.urutan_bulan);
-        if (s.updated_at && (!latestDate || new Date(s.updated_at) > latestDate)) {
-          latestDate = new Date(s.updated_at);
+      let latestDate = null;
+      const setoranByWarga = {};
+      allSetoran.forEach(function(s) {
+        if (!setoranByWarga[s.warga_id]) setoranByWarga[s.warga_id] = [];
+        setoranByWarga[s.warga_id].push(s);
+        if (!mapBulan.has(s.bulan)) {
+          mapBulan.set(s.bulan, Number(s.urutan_bulan || 1));
+        }
+        if (s.updated_at) {
+          const d = new Date(s.updated_at);
+          if (!latestDate || d > latestDate) latestDate = d;
         }
       });
 
-      // Kelompokkan warga per rt_id
-      const wargaByRT = new Map();
-      resWarga.data.forEach(w => {
-        if (!wargaByRT.has(w.rt_id)) wargaByRT.set(w.rt_id, []);
-        wargaByRT.get(w.rt_id).push(w);
+      const wargaByRT = {};
+      (resWarga.data || []).forEach(function(w) {
+        if (!wargaByRT[w.rt_id]) wargaByRT[w.rt_id] = [];
+        wargaByRT[w.rt_id].push(w);
       });
 
-      const dataRTFormatted = resRT.data.map(rt => {
+      const dataRTFormatted = (resRT.data || []).map(function(rt) {
         let totalRT = 0;
-        const daftarWarga = (wargaByRT.get(rt.id) || []).sort((a, b) => a.no_urut - b.no_urut);
+        const wargaList = (wargaByRT[rt.id] || []).sort(function(a, b) { return a.no_urut - b.no_urut; });
 
-        const wargaFormatted = daftarWarga.map(w => {
+        const wargaFormatted = wargaList.map(function(w) {
           let totalWarga = 0;
           const rincian = {};
-          const setoranWarga = (setoranByWarga.get(w.id) || []).sort((a, b) =>
-            a.urutan_bulan - b.urutan_bulan || a.minggu.localeCompare(b.minggu)
-          );
+          const setoranList = (setoranByWarga[w.id] || []).sort(function(a, b) {
+            return (a.urutan_bulan - b.urutan_bulan) || a.minggu.localeCompare(b.minggu);
+          });
 
-          setoranWarga.forEach(s => {
+          setoranList.forEach(function(s) {
             const nom = Number(s.nominal || 0);
             totalWarga += nom;
             if (!rincian[s.bulan]) {
@@ -284,8 +426,8 @@
       });
 
       const daftarBulan = Array.from(mapBulan.entries())
-        .sort((a, b) => a[1] - b[1])
-        .map(entry => entry[0]);
+        .sort(function(a, b) { return a[1] - b[1]; })
+        .map(function(entry) { return entry[0]; });
 
       const formatTanggalUpdate = latestDate
         ? latestDate.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
@@ -295,182 +437,190 @@
         terakhirUpdate: formatTanggalUpdate,
         daftarBulan: daftarBulan,
         dataRT: dataRTFormatted,
-        transaksi: (resTrx.data || []).map(t => ({
-          tanggal: t.tanggal,
-          keterangan: t.keterangan,
-          nominal: Number(t.nominal),
-          tipe: t.tipe,
-          bukti: t.bukti || ""
-        }))
+        transaksi: (resTrx.data || []).map(function(t) {
+          return {
+            tanggal: t.tanggal,
+            keterangan: t.keterangan,
+            nominal: Number(t.nominal || 0),
+            tipe: t.tipe,
+            bukti: t.bukti || ""
+          };
+        })
       };
 
-      document.getElementById("app-update").innerText = "Update: " + appData.terakhirUpdate;
-      document.getElementById("loading-box").classList.add("hidden");
-      document.getElementById("view-dashboard").classList.remove("hidden");
-
+      document.getElementById("app-update").textContent = "Update: " + appData.terakhirUpdate;
       renderBulanFilters();
       renderDashboard();
     } catch (e) {
       console.error(e);
-      document.getElementById("loading-box").innerText = "Gagal memuat data. Pastikan SUPABASE_URL dan SUPABASE_ANON_KEY sudah diisi dengan benar.";
-      document.getElementById("app-update").innerText = "Koneksi Gagal";
+      document.getElementById("app-update").textContent = "Gagal memuat data.";
     }
   }
 
   function renderBulanFilters() {
-    const html = [`<button class="pill ${selectedBulan === 'SEMUA' ? 'active' : ''}" onclick="pilihBulan('SEMUA')">Semua Bulan</button>`]
-      .concat(appData.daftarBulan.map(b =>
-        `<button class="pill ${selectedBulan === b ? 'active' : ''}" onclick="pilihBulan('${b}')">${b}</button>`
-      )).join("");
-    document.getElementById("bulan-filters").innerHTML = html;
-    document.getElementById("detail-bulan-filters").innerHTML = html;
+    const container = document.getElementById("bulan-filters");
+    const items = ["SEMUA"].concat(appData.daftarBulan || []);
+    container.innerHTML = items.map(function(b) {
+      const label = b === "SEMUA" ? "SEMUA BULAN" : b;
+      const active = selectedBulan === b ? " active" : "";
+      return '<button class="filter-btn' + active + '" onclick="pilihBulan(\'' + escHtml(b) + '\')">' + escHtml(label) + '</button>';
+    }).join("");
   }
 
   function pilihBulan(bulan) {
     selectedBulan = bulan;
     renderBulanFilters();
     renderDashboard();
-    if (curRT) renderDetailWarga();
+    if (curRT) renderTabelWarga();
   }
 
   function renderDashboard() {
-    let totalJimpitan = 0;
-    const rtContainer = document.getElementById("rt-list");
-    rtContainer.innerHTML = "";
+    let totalJimpitanSemua = 0;
+    appData.dataRT.forEach(function(rt) { totalJimpitanSemua += rt.totalSemua; });
 
-    appData.dataRT.forEach(rt => {
-      let nilaiRT = 0;
+    let pemasukanLain = 0;
+    let totalKeluar = 0;
+    appData.transaksi.forEach(function(t) {
+      if (t.tipe === "masuk") pemasukanLain += t.nominal;
+      else if (t.tipe === "keluar") totalKeluar += t.nominal;
+    });
+
+    const totalMasuk = totalJimpitanSemua + pemasukanLain;
+    const saldoKas = totalMasuk - totalKeluar;
+
+    document.getElementById("sum-masuk").textContent = rp(totalMasuk);
+    document.getElementById("sum-keluar").textContent = rp(totalKeluar);
+    document.getElementById("sum-saldo").textContent = rp(saldoKas);
+
+    const rtContainer = document.getElementById("rt-container");
+    rtContainer.innerHTML = appData.dataRT.map(function(rt) {
+      let nominalRT = 0;
       if (selectedBulan === "SEMUA") {
-        nilaiRT = rt.totalSemua;
+        nominalRT = rt.totalSemua;
       } else {
-        rt.warga.forEach(w => {
+        rt.warga.forEach(function(w) {
           const d = cariDataBulan(w.rincian, selectedBulan);
-          if (d) nilaiRT += d.total;
+          if (d) nominalRT += d.total;
         });
       }
-      totalJimpitan += nilaiRT;
-
-      rtContainer.innerHTML += `
-        <div class="rt-item" onclick="bukaDetailRT('${rt.wilayah}')">
-          <div>
-            <div class="rt-name">${rt.wilayah}</div>
-            <div class="rt-sub">${rt.warga.length} Kepala Keluarga</div>
-          </div>
-          <div class="rt-amount">${rp(nilaiRT)} &rsaquo;</div>
-        </div>
-      `;
-    });
-
-    let kasMasukLain = 0;
-    let kasKeluar = 0;
-    appData.transaksi.forEach(t => {
-      if (t.tipe === "masuk") kasMasukLain += t.nominal;
-      if (t.tipe === "keluar") kasKeluar += t.nominal;
-    });
-
-    // Ringkasan saldo global dusun
-    const totalSemuaJimpitan = appData.dataRT.reduce((acc, r) => acc + r.totalSemua, 0);
-    const totalMasukGlobal = totalSemuaJimpitan + kasMasukLain;
-    const saldoAkhir = totalMasukGlobal - kasKeluar;
-
-    document.getElementById("stat-masuk").innerText = rp(totalMasukGlobal);
-    document.getElementById("stat-keluar").innerText = rp(kasKeluar);
-    document.getElementById("stat-saldo").innerText = rp(saldoAkhir);
+      return '<div class="rt-item" onclick="bukaDetailRT(\'' + escHtml(rt.wilayah) + '\')">' +
+        '<div>' +
+          '<div class="rt-name">' + escHtml(rt.wilayah) + '</div>' +
+          '<div class="rt-sub">' + rt.warga.length + ' Kepala Keluarga</div>' +
+        '</div>' +
+        '<div class="rt-amount">' + rp(nominalRT) + ' &rsaquo;</div>' +
+      '</div>';
+    }).join("");
 
     renderTransaksi();
-  }
-
-  function setFilterKas(tipe, el) {
-    selectedTipeKas = tipe;
-    el.parentElement.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
-    el.classList.add("active");
-    renderTransaksi();
-  }
-
-  function renderTransaksi() {
-    const list = document.getElementById("trx-list");
-    const filtered = appData.transaksi.filter(t => selectedTipeKas === "SEMUA" || t.tipe === selectedTipeKas);
-
-    if (filtered.length === 0) {
-      list.innerHTML = `<div style="text-align:center;color:var(--text-muted);font-size:13px;padding:16px;">Belum ada catatan transaksi.</div>`;
-      return;
-    }
-
-    list.innerHTML = filtered.map(t => `
-      <div class="trx-item">
-        <div>
-          <div class="trx-desc">${t.keterangan}</div>
-          <div class="trx-date">${t.tanggal}</div>
-          ${t.bukti ? `<a href="${t.bukti}" target="_blank" class="btn-bukti">Lihat Nota</a>` : ""}
-        </div>
-        <div class="trx-nom ${t.tipe}">${t.tipe === 'masuk' ? '+' : '-'} ${rp(t.nominal)}</div>
-      </div>
-    `).join("");
   }
 
   function bukaDetailRT(wilayah) {
     curRT = wilayah;
+    document.getElementById("view-rt-list").classList.add("hidden");
+    document.getElementById("view-rt-detail").classList.remove("hidden");
     document.getElementById("search-warga").value = "";
-    document.getElementById("view-dashboard").classList.add("hidden");
-    document.getElementById("view-detail").classList.remove("hidden");
-    window.scrollTo(0, 0);
-    renderDetailWarga();
+    renderTabelWarga();
   }
 
-  function kembaliKeDashboard() {
+  function tutupDetailRT() {
     curRT = "";
-    document.getElementById("view-detail").classList.add("hidden");
-    document.getElementById("view-dashboard").classList.remove("hidden");
+    document.getElementById("view-rt-detail").classList.add("hidden");
+    document.getElementById("view-rt-list").classList.remove("hidden");
   }
 
-  function renderDetailWarga() {
-    const rtObj = appData.dataRT.find(r => r.wilayah === curRT);
+  function renderTabelWarga() {
+    const rtObj = appData.dataRT.find(function(r) { return r.wilayah === curRT; });
     if (!rtObj) return;
 
-    const keyword = document.getElementById("search-warga").value.toLowerCase();
-    document.getElementById("detail-rt-title").innerText = rtObj.wilayah;
-
+    const q = document.getElementById("search-warga").value.trim().toLowerCase();
     let totalTampil = 0;
-    const container = document.getElementById("warga-list");
-    container.innerHTML = "";
+    const rowsHtml = [];
 
-    rtObj.warga.forEach(w => {
-      if (keyword && !w.nama.toLowerCase().includes(keyword)) return;
+    rtObj.warga.forEach(function(w) {
+      if (q && w.nama.toLowerCase().indexOf(q) === -1) return;
 
-      let nominalWarga = 0;
-      let badgesHtml = "";
-
+      let nom = 0;
+      let detailHtml = "";
       if (selectedBulan === "SEMUA") {
-        nominalWarga = w.total;
-        badgesHtml = appData.daftarBulan.map(b => {
-          const d = cariDataBulan(w.rincian, b);
-          const tot = d ? d.total : 0;
-          return `<span class="m-badge ${tot > 0 ? 'lunas' : 'kosong'}">${b.split(" ")[0]}: ${rp(tot)}</span>`;
-        }).join("");
+        nom = w.total;
+        const bulanKeys = Object.keys(w.rincian);
+        if (bulanKeys.length > 0) {
+          detailHtml = '<div class="minggu-badges">' + bulanKeys.map(function(bk) {
+            return '<span class="m-badge">' + escHtml(bk) + ': ' + rp(w.rincian[bk].total) + '</span>';
+          }).join("") + '</div>';
+        }
       } else {
         const d = cariDataBulan(w.rincian, selectedBulan);
         if (d) {
-          nominalWarga = d.total;
-          badgesHtml = d.minggu.map(m =>
-            `<span class="m-badge ${m.nominal > 0 ? 'lunas' : 'kosong'}">${m.minggu}: ${rp(m.nominal)}</span>`
-          ).join("");
+          nom = d.total;
+          detailHtml = '<div class="minggu-badges">' + d.minggu.map(function(m) {
+            return '<span class="m-badge">' + escHtml(m.minggu) + ': ' + rp(m.nominal) + '</span>';
+          }).join("") + '</div>';
+        } else {
+          detailHtml = '<span style="color:#94a3b8;">Belum ada setoran di bulan ini</span>';
         }
       }
 
-      totalTampil += nominalWarga;
-
-      container.innerHTML += `
-        <div class="warga-card">
-          <div class="warga-head">
-            <div class="warga-nama">${w.no}. ${w.nama}</div>
-            <div class="warga-total">${rp(nominalWarga)}</div>
-          </div>
-          <div class="minggu-badges">${badgesHtml}</div>
-        </div>
-      `;
+      totalTampil += nom;
+      rowsHtml.push(
+        '<tr style="cursor:pointer;" onclick="toggleRincianWarga(' + w.no + ')">' +
+          '<td>' + w.no + '</td>' +
+          '<td><b>' + escHtml(w.nama) + '</b></td>' +
+          '<td style="text-align:right; font-weight:800; color:var(--primary);">' + rp(nom) + '</td>' +
+        '</tr>' +
+        '<tr id="w-det-' + w.no + '" class="warga-detail-row hidden">' +
+          '<td colspan="3">' + detailHtml + '</td>' +
+        '</tr>'
+      );
     });
 
-    document.getElementById("detail-rt-total").innerText = rp(totalTampil);
+    document.getElementById("detail-rt-title").textContent = rtObj.wilayah;
+    document.getElementById("detail-rt-sub").textContent = "Filter: " + (selectedBulan === "SEMUA" ? "Semua Bulan" : selectedBulan) + " (Klik nama untuk rincian)";
+    document.getElementById("detail-rt-total").textContent = rp(totalTampil);
+    document.getElementById("tbody-warga-detail").innerHTML = rowsHtml.join("");
+  }
+
+  function toggleRincianWarga(no) {
+    const el = document.getElementById("w-det-" + no);
+    if (el) el.classList.toggle("hidden");
+  }
+
+  function setFilterKas(tipe, btn) {
+    selectedTipeKas = tipe;
+    const btns = document.querySelectorAll("[data-tipe]");
+    for (let i = 0; i < btns.length; i++) btns[i].classList.remove("active");
+    btn.classList.add("active");
+    renderTransaksi();
+  }
+
+  function renderTransaksi() {
+    const container = document.getElementById("trx-container");
+    const list = appData.transaksi.filter(function(t) {
+      return selectedTipeKas === "SEMUA" || t.tipe === selectedTipeKas;
+    });
+
+    if (list.length === 0) {
+      container.innerHTML = '<p style="font-size:13px; color:var(--muted); padding:10px 0;">Tidak ada catatan mutasi kas.</p>';
+      return;
+    }
+
+    container.innerHTML = list.map(function(t) {
+      const sign = t.tipe === "masuk" ? "+ " : "- ";
+      const notaBtn = t.bukti
+        ? '<div><a class="nota-link" href="' + escHtml(t.bukti) + '" target="_blank">Lihat Foto Nota</a></div>'
+        : "";
+      return '<div class="trx-item">' +
+        '<div>' +
+          '<div class="trx-ket">' + escHtml(t.keterangan) + '</div>' +
+          '<div class="trx-tgl">' + escHtml(t.tanggal) + '</div>' +
+        '</div>' +
+        '<div style="text-align:right;">' +
+          '<div class="trx-nom ' + t.tipe + '">' + sign + rp(t.nominal) + '</div>' +
+          notaBtn +
+        '</div>' +
+      '</div>';
+    }).join("");
   }
 
   init();
