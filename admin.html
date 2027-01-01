@@ -322,7 +322,7 @@
 
 <script>
   // =========================================================================
-  // KONFIGURASI SUPABASE
+  // KONFIGURASI SUPABASE (Ganti SUPABASE_ANON_KEY dengan key eyJhbGci... Anda)
   // =========================================================================
   const SUPABASE_URL = "https://prffrzszthghxzarvuwe.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_O5MSU48d9HK8zsN4kY3TRA_nzw0W22R";
@@ -338,7 +338,7 @@
     const t = document.getElementById("toast");
     t.innerText = msg;
     t.style.display = "block";
-    setTimeout(() => { t.style.display = "none"; }, 3600);
+    setTimeout(function() { t.style.display = "none"; }, 3600);
   }
 
   function getUsernameFromEmail(email) {
@@ -347,40 +347,44 @@
   }
 
   async function checkSession() {
-    const { data: { session } } = await db.auth.getSession();
-    if (session && session.user) {
-      const uname = getUsernameFromEmail(session.user.email);
-      const meta = session.user.user_metadata || {};
-      isSuperAdmin = (uname === "admin" || meta.is_super_admin === true);
+    try {
+      const res = await db.auth.getSession();
+      const session = res.data ? res.data.session : null;
+      if (session && session.user) {
+        const uname = getUsernameFromEmail(session.user.email);
+        const meta = session.user.user_metadata || {};
+        isSuperAdmin = (uname === "admin" || meta.is_super_admin === true);
 
-      document.getElementById("active-user-badge").innerHTML =
-        `Login sebagai: <b>${uname}</b>` + (isSuperAdmin ? ` <span class="badge-role badge-super">Super Admin</span>` : "");
-      document.getElementById("active-user-badge").classList.remove("hidden");
-      document.getElementById("btn-logout").classList.remove("hidden");
-      document.getElementById("login-section").classList.add("hidden");
+        document.getElementById("active-user-badge").innerHTML =
+          "Login sebagai: <b>" + uname + "</b>" + (isSuperAdmin ? ' <span class="badge-role badge-super">Super Admin</span>' : "");
+        document.getElementById("active-user-badge").classList.remove("hidden");
+        document.getElementById("btn-logout").classList.remove("hidden");
+        document.getElementById("login-section").classList.add("hidden");
 
-      // Tampilkan tab khusus Super Admin jika yang login adalah 'admin'
-      document.getElementById("tab-btn-super").classList.toggle("hidden", !isSuperAdmin);
+        document.getElementById("tab-btn-super").classList.toggle("hidden", !isSuperAdmin);
 
-      // Cek apakah user memiliki flag wajib ganti password awal
-      const mustChange = meta.must_change_password === true;
-      if (mustChange) {
-        document.getElementById("force-username").innerText = uname;
-        document.getElementById("force-pass-section").classList.remove("hidden");
-        document.getElementById("admin-section").classList.add("hidden");
+        const mustChange = meta.must_change_password === true;
+        if (mustChange) {
+          document.getElementById("force-username").innerText = uname;
+          document.getElementById("force-pass-section").classList.remove("hidden");
+          document.getElementById("admin-section").classList.add("hidden");
+        } else {
+          document.getElementById("akun-username-label").innerText = uname;
+          document.getElementById("force-pass-section").classList.add("hidden");
+          document.getElementById("admin-section").classList.remove("hidden");
+          initAdminData();
+        }
       } else {
-        document.getElementById("akun-username-label").innerText = uname;
+        isSuperAdmin = false;
+        document.getElementById("active-user-badge").classList.add("hidden");
+        document.getElementById("btn-logout").classList.add("hidden");
         document.getElementById("force-pass-section").classList.add("hidden");
-        document.getElementById("admin-section").classList.remove("hidden");
-        initAdminData();
+        document.getElementById("admin-section").classList.add("hidden");
+        document.getElementById("login-section").classList.remove("hidden");
       }
-    } else {
-      isSuperAdmin = false;
-      document.getElementById("active-user-badge").classList.add("hidden");
-      document.getElementById("btn-logout").classList.add("hidden");
-      document.getElementById("force-pass-section").classList.add("hidden");
-      document.getElementById("admin-section").classList.add("hidden");
-      document.getElementById("login-section").classList.remove("hidden");
+    } catch (err) {
+      console.error(err);
+      showToast("Gagal memeriksa sesi: " + err.message);
     }
   }
 
@@ -389,21 +393,27 @@
     const password = document.getElementById("login-pass").value;
     if (!username || !password) return showToast("Isi username dan password terlebih dahulu.");
 
-    const emailInternal = username.includes("@") ? username : `${username}${DOMAIN_INTERNAL}`;
+    const emailInternal = username.indexOf("@") !== -1 ? username : (username + DOMAIN_INTERNAL);
 
     const btn = document.getElementById("btn-login");
     btn.disabled = true;
     btn.innerText = "Memproses...";
 
-    const { error } = await db.auth.signInWithPassword({ email: emailInternal, password });
-    btn.disabled = false;
-    btn.innerText = "Masuk";
+    try {
+      const res = await db.auth.signInWithPassword({ email: emailInternal, password: password });
+      btn.disabled = false;
+      btn.innerText = "Masuk";
 
-    if (error) {
-      showToast("Login gagal: Username atau password salah.");
-    } else {
-      showToast("Berhasil masuk!");
-      checkSession();
+      if (res.error) {
+        showToast("Login gagal: " + res.error.message);
+      } else {
+        showToast("Berhasil masuk!");
+        checkSession();
+      }
+    } catch (err) {
+      btn.disabled = false;
+      btn.innerText = "Masuk";
+      showToast("Terjadi kesalahan koneksi: " + err.message);
     }
   }
 
@@ -428,7 +438,7 @@
     btn.disabled = true;
     btn.innerText = "Menyimpan password...";
 
-    const { error } = await db.auth.updateUser({
+    const res = await db.auth.updateUser({
       password: p1,
       data: { must_change_password: false }
     });
@@ -436,8 +446,8 @@
     btn.disabled = false;
     btn.innerText = origText;
 
-    if (error) {
-      showToast("Gagal mengubah password: " + error.message);
+    if (res.error) {
+      showToast("Gagal mengubah password: " + res.error.message);
     } else {
       showToast("Password berhasil diperbarui!");
       document.getElementById(isForced ? "force-new-pass" : "tab-new-pass").value = "";
@@ -449,9 +459,9 @@
   }
 
   function switchTab(tabName, el) {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(function(b) { b.classList.remove("active"); });
     el.classList.add("active");
-    ["setoran", "kas", "warga", "akun", "super"].forEach(t => {
+    ["setoran", "kas", "warga", "akun", "super"].forEach(function(t) {
       document.getElementById("tab-" + t).classList.toggle("hidden", t !== tabName);
     });
     if (tabName === "kas") loadAdminTransaksi();
@@ -460,11 +470,13 @@
   }
 
   async function initAdminData() {
-    const { data, error } = await db.from("rt").select("*").order("id", { ascending: true });
-    if (error) return showToast("Gagal memuat daftar RT");
-    daftarRT = data;
+    const res = await db.from("rt").select("*").order("id", { ascending: true });
+    if (res.error) return showToast("Gagal memuat daftar RT: " + res.error.message);
+    daftarRT = res.data || [];
 
-    const options = daftarRT.map(r => `<option value="${r.id}">${r.wilayah}</option>`).join("");
+    const options = daftarRT.map(function(r) {
+      return '<option value="' + r.id + '">' + r.wilayah + '</option>';
+    }).join("");
     document.getElementById("sel-rt").innerHTML = options;
     document.getElementById("warga-rt").innerHTML = options;
 
@@ -474,22 +486,23 @@
   // ==================== TAB 1: SETORAN ====================
   async function loadWargaSetoran() {
     const rtId = document.getElementById("sel-rt").value;
-    const [bulan] = document.getElementById("sel-bulan").value.split("|");
+    const bulan = document.getElementById("sel-bulan").value.split("|")[0];
     const minggu = document.getElementById("sel-minggu").value;
 
     const container = document.getElementById("list-input-warga");
     container.innerHTML = "<p style='color:var(--text-muted);font-size:13px;'>Memuat daftar warga...</p>";
 
-    const { data: wargaData, error: wErr } = await db
+    const wRes = await db
       .from("warga")
       .select("id, no_urut, nama")
       .eq("rt_id", rtId)
       .order("no_urut", { ascending: true });
 
-    if (wErr) return showToast("Gagal memuat warga: " + wErr.message);
+    if (wRes.error) return showToast("Gagal memuat warga: " + wRes.error.message);
+    const wargaData = wRes.data || [];
 
-    const wargaIds = wargaData.map(w => w.id);
-    const { data: setoranData } = await db
+    const wargaIds = wargaData.map(function(w) { return w.id; });
+    const sRes = await db
       .from("setoran_jimpitan")
       .select("warga_id, nominal")
       .in("warga_id", wargaIds)
@@ -497,31 +510,30 @@
       .eq("minggu", minggu);
 
     const mapNom = new Map();
-    (setoranData || []).forEach(s => mapNom.set(s.warga_id, s.nominal));
+    (sRes.data || []).forEach(function(s) { mapNom.set(s.warga_id, s.nominal); });
 
-    container.innerHTML = wargaData.map(w => {
+    container.innerHTML = wargaData.map(function(w) {
       const val = mapNom.has(w.id) ? mapNom.get(w.id) : 0;
-      return `
-        <div class="warga-row">
-          <div class="warga-info">${w.no_urut}. ${w.nama}</div>
-          <input type="number" class="nom-input" data-warga-id="${w.id}" value="${val}" step="500" min="0">
-        </div>
-      `;
+      return '<div class="warga-row">' +
+        '<div class="warga-info">' + w.no_urut + '. ' + w.nama + '</div>' +
+        '<input type="number" class="nom-input" data-warga-id="' + w.id + '" value="' + val + '" step="500" min="0">' +
+      '</div>';
     }).join("");
   }
 
   function isiSemuaNominal(angka) {
-    document.querySelectorAll(".nom-input").forEach(inp => { inp.value = angka; });
+    document.querySelectorAll(".nom-input").forEach(function(inp) { inp.value = angka; });
   }
 
   async function simpanSetoran() {
-    const [bulan, urutanStr] = document.getElementById("sel-bulan").value.split("|");
-    const urutan_bulan = parseInt(urutanStr, 10);
+    const parts = document.getElementById("sel-bulan").value.split("|");
+    const bulan = parts[0];
+    const urutan_bulan = parseInt(parts[1], 10);
     const minggu = document.getElementById("sel-minggu").value;
     const nowIso = new Date().toISOString();
 
     const rowsToUpsert = [];
-    document.querySelectorAll(".nom-input").forEach(inp => {
+    document.querySelectorAll(".nom-input").forEach(function(inp) {
       rowsToUpsert.push({
         warga_id: parseInt(inp.dataset.wargaId, 10),
         bulan: bulan,
@@ -536,15 +548,15 @@
     btn.disabled = true;
     btn.innerText = "Menyimpan...";
 
-    const { error } = await db
+    const res = await db
       .from("setoran_jimpitan")
       .upsert(rowsToUpsert, { onConflict: "warga_id,bulan,minggu" });
 
     btn.disabled = false;
     btn.innerText = "Simpan Setoran Minggu Ini";
 
-    if (error) {
-      showToast("Gagal menyimpan: " + error.message);
+    if (res.error) {
+      showToast("Gagal menyimpan: " + res.error.message);
     } else {
       showToast("Setoran " + bulan + " (" + minggu + ") berhasil disimpan!");
     }
@@ -552,7 +564,7 @@
 
   // ==================== TAB 2: MUTASI KAS ====================
   function mulaiEditKas(id) {
-    const trx = cachedTransaksi.find(t => t.id === id);
+    const trx = cachedTransaksi.find(function(t) { return t.id === id; });
     if (!trx) return;
 
     document.getElementById("edit-kas-id").value = trx.id;
@@ -611,27 +623,27 @@
     if (fileInput.files.length > 0) {
       const file = fileInput.files[0];
       const fileName = Date.now() + "_" + file.name.replace(/[^a-zA-Z0-9.]/g, "_");
-      const { error: upErr } = await db.storage.from("nota").upload(fileName, file);
-      if (upErr) {
+      const upRes = await db.storage.from("nota").upload(fileName, file);
+      if (upRes.error) {
         btn.disabled = false;
         btn.innerText = editId ? "Simpan Perubahan" : "Simpan Transaksi Kas";
-        return showToast("Gagal upload nota (pastikan bucket 'nota' sudah dibuat): " + upErr.message);
+        return showToast("Gagal upload nota (pastikan bucket 'nota' sudah dibuat): " + upRes.error.message);
       }
-      const { data: pubData } = db.storage.from("nota").getPublicUrl(fileName);
-      buktiUrl = pubData.publicUrl;
+      const pubRes = db.storage.from("nota").getPublicUrl(fileName);
+      buktiUrl = pubRes.data.publicUrl;
     }
 
     let error = null;
     if (editId) {
       const res = await db
         .from("transaksi_kas")
-        .update({ tanggal, keterangan, nominal, tipe, bukti: buktiUrl })
+        .update({ tanggal: tanggal, keterangan: keterangan, nominal: nominal, tipe: tipe, bukti: buktiUrl })
         .eq("id", parseInt(editId, 10));
       error = res.error;
     } else {
       const res = await db
         .from("transaksi_kas")
-        .insert([{ tanggal, keterangan, nominal, tipe, bukti: buktiUrl }]);
+        .insert([{ tanggal: tanggal, keterangan: keterangan, nominal: nominal, tipe: tipe, bukti: buktiUrl }]);
       error = res.error;
     }
 
@@ -648,8 +660,8 @@
   }
 
   async function loadAdminTransaksi() {
-    const { data } = await db.from("transaksi_kas").select("*").order("id", { ascending: false }).limit(50);
-    cachedTransaksi = data || [];
+    const res = await db.from("transaksi_kas").select("*").order("id", { ascending: false }).limit(50);
+    cachedTransaksi = res.data || [];
     const box = document.getElementById("admin-trx-list");
 
     if (cachedTransaksi.length === 0) {
@@ -657,29 +669,30 @@
       return;
     }
 
-    box.innerHTML = cachedTransaksi.map(t => `
-      <div class="trx-row">
-        <div>
-          <div style="font-weight:600;font-size:13px;">
-            ${t.keterangan} (${t.tanggal})
-            ${t.bukti ? `<a href="${t.bukti}" target="_blank" class="badge-nota">Lihat Nota</a>` : `<span style="font-size:11px;color:#94a3b8;margin-left:6px;">(Tanpa nota)</span>`}
-          </div>
-          <div style="font-size:12px;color:${t.tipe === 'masuk' ? 'var(--primary)' : 'var(--danger)'};font-weight:700;margin-top:2px;">
-            ${t.tipe.toUpperCase()} - Rp ${Number(t.nominal).toLocaleString("id-ID")}
-          </div>
-        </div>
-        <div class="trx-actions">
-          <button class="btn-sm btn-edit" onclick="mulaiEditKas(${t.id})">Edit</button>
-          <button class="btn-sm btn-danger" onclick="hapusTransaksi(${t.id})">Hapus</button>
-        </div>
-      </div>
-    `).join("");
+    box.innerHTML = cachedTransaksi.map(function(t) {
+      const notaBadge = t.bukti
+        ? '<a href="' + t.bukti + '" target="_blank" class="badge-nota">Lihat Nota</a>'
+        : '<span style="font-size:11px;color:#94a3b8;margin-left:6px;">(Tanpa nota)</span>';
+      const colorVar = t.tipe === "masuk" ? "var(--primary)" : "var(--danger)";
+      return '<div class="trx-row">' +
+        '<div>' +
+          '<div style="font-weight:600;font-size:13px;">' + t.keterangan + ' (' + t.tanggal + ') ' + notaBadge + '</div>' +
+          '<div style="font-size:12px;color:' + colorVar + ';font-weight:700;margin-top:2px;">' +
+            t.tipe.toUpperCase() + ' - Rp ' + Number(t.nominal).toLocaleString("id-ID") +
+          '</div>' +
+        '</div>' +
+        '<div class="trx-actions">' +
+          '<button class="btn-sm btn-edit" onclick="mulaiEditKas(' + t.id + ')">Edit</button>' +
+          '<button class="btn-sm btn-danger" onclick="hapusTransaksi(' + t.id + ')">Hapus</button>' +
+        '</div>' +
+      '</div>';
+    }).join("");
   }
 
   async function hapusTransaksi(id) {
     if (!confirm("Hapus catatan transaksi ini?")) return;
-    const { error } = await db.from("transaksi_kas").delete().eq("id", id);
-    if (!error) {
+    const res = await db.from("transaksi_kas").delete().eq("id", id);
+    if (!res.error) {
       showToast("Transaksi dihapus.");
       if (document.getElementById("edit-kas-id").value == id) batalEditKas();
       loadAdminTransaksi();
@@ -694,29 +707,30 @@
     }
   }
 
-  async function loadAdminWargaList(autoFillNextNo = true) {
+  async function loadAdminWargaList(autoFillNextNo) {
+    if (autoFillNextNo === undefined) autoFillNextNo = true;
     const rtId = parseInt(document.getElementById("warga-rt").value, 10);
-    const rtObj = daftarRT.find(r => r.id === rtId);
+    const rtObj = daftarRT.find(function(r) { return r.id === rtId; });
     document.getElementById("daftar-warga-title").innerText = "Daftar Warga " + (rtObj ? rtObj.wilayah : "");
 
     const box = document.getElementById("admin-warga-list");
     box.innerHTML = "<p style='color:var(--text-muted);font-size:13px;'>Memuat daftar warga...</p>";
 
-    const { data, error } = await db
+    const res = await db
       .from("warga")
       .select("id, rt_id, no_urut, nama")
       .eq("rt_id", rtId)
       .order("no_urut", { ascending: true });
 
-    if (error) {
+    if (res.error) {
       box.innerHTML = "<p style='color:var(--danger);font-size:13px;'>Gagal memuat warga.</p>";
       return;
     }
 
-    cachedAdminWarga = data || [];
+    cachedAdminWarga = res.data || [];
 
     if (autoFillNextNo && !document.getElementById("edit-warga-id").value) {
-      const maxNo = cachedAdminWarga.reduce((max, w) => Math.max(max, w.no_urut), 0);
+      const maxNo = cachedAdminWarga.reduce(function(max, w) { return Math.max(max, w.no_urut); }, 0);
       document.getElementById("warga-no").value = maxNo + 1;
     }
 
@@ -727,32 +741,33 @@
     const keyword = document.getElementById("filter-admin-warga").value.trim().toLowerCase();
     const box = document.getElementById("admin-warga-list");
 
-    const filtered = cachedAdminWarga.filter(w =>
-      !keyword ||
-      w.nama.toLowerCase().includes(keyword) ||
-      String(w.no_urut).includes(keyword)
-    );
+    const filtered = cachedAdminWarga.filter(function(w) {
+      return !keyword ||
+        w.nama.toLowerCase().indexOf(keyword) !== -1 ||
+        String(w.no_urut).indexOf(keyword) !== -1;
+    });
 
     if (filtered.length === 0) {
       box.innerHTML = "<p style='color:var(--text-muted);font-size:13px;'>Tidak ada data warga.</p>";
       return;
     }
 
-    box.innerHTML = filtered.map(w => `
-      <div class="trx-row">
-        <div style="font-weight:600;font-size:14px;">
-          <span style="color:var(--text-muted);margin-right:4px;">${w.no_urut}.</span> ${w.nama}
-        </div>
-        <div class="trx-actions">
-          <button class="btn-sm btn-edit" onclick="mulaiEditWarga(${w.id})">Ubah</button>
-          <button class="btn-sm btn-danger" onclick="hapusWarga(${w.id}, '${w.nama.replace(/'/g, "\'")}')">Hapus</button>
-        </div>
-      </div>
-    `).join("");
+    box.innerHTML = filtered.map(function(w) {
+      const safeNama = w.nama.replace(/'/g, "\'");
+      return '<div class="trx-row">' +
+        '<div style="font-weight:600;font-size:14px;">' +
+          '<span style="color:var(--text-muted);margin-right:4px;">' + w.no_urut + '.</span> ' + w.nama +
+        '</div>' +
+        '<div class="trx-actions">' +
+          '<button class="btn-sm btn-edit" onclick="mulaiEditWarga(' + w.id + ')">Ubah</button>' +
+          '<button class="btn-sm btn-danger" onclick="hapusWarga(' + w.id + ', '' + safeNama + '')">Hapus</button>' +
+        '</div>' +
+      '</div>';
+    }).join("");
   }
 
   function mulaiEditWarga(id) {
-    const w = cachedAdminWarga.find(item => item.id === id);
+    const w = cachedAdminWarga.find(function(item) { return item.id === id; });
     if (!w) return;
 
     document.getElementById("edit-warga-id").value = w.id;
@@ -796,13 +811,13 @@
     if (editId) {
       const res = await db
         .from("warga")
-        .update({ rt_id, no_urut, nama })
+        .update({ rt_id: rt_id, no_urut: no_urut, nama: nama })
         .eq("id", parseInt(editId, 10));
       error = res.error;
     } else {
       const res = await db
         .from("warga")
-        .insert([{ rt_id, no_urut, nama }]);
+        .insert([{ rt_id: rt_id, no_urut: no_urut, nama: nama }]);
       error = res.error;
     }
 
@@ -810,7 +825,7 @@
     btn.innerText = editId ? "Simpan Perubahan Warga" : "Tambah Warga";
 
     if (error) {
-      if (error.message.includes("unik_warga_rt")) {
+      if (error.message.indexOf("unik_warga_rt") !== -1) {
         showToast("Nomor urut " + no_urut + " sudah dipakai warga lain di RT ini.");
       } else {
         showToast("Gagal menyimpan warga: " + error.message);
@@ -827,9 +842,9 @@
 
 PERHATIAN: Seluruh riwayat setoran jimpitan milik warga ini juga akan ikut terhapus.")) return;
 
-    const { error } = await db.from("warga").delete().eq("id", id);
-    if (error) {
-      showToast("Gagal menghapus warga: " + error.message);
+    const res = await db.from("warga").delete().eq("id", id);
+    if (res.error) {
+      showToast("Gagal menghapus warga: " + res.error.message);
     } else {
       showToast("Warga '" + nama + "' berhasil dihapus.");
       if (document.getElementById("edit-warga-id").value == id) batalEditWarga();
@@ -843,40 +858,39 @@ PERHATIAN: Seluruh riwayat setoran jimpitan milik warga ini juga akan ikut terha
     const box = document.getElementById("super-users-list");
     box.innerHTML = "<p style='color:var(--text-muted);font-size:13px;'>Memuat daftar pengurus...</p>";
 
-    const { data, error } = await db.rpc("super_list_admins");
-    if (error) {
-      box.innerHTML = `<p style='color:var(--danger);font-size:13px;'>Gagal memuat daftar pengurus: ${error.message}. Pastikan fungsi SQL Super Admin sudah dijalankan.</p>`;
+    const res = await db.rpc("super_list_admins");
+    if (res.error) {
+      box.innerHTML = '<p style="color:var(--danger);font-size:13px;">Gagal memuat daftar pengurus: ' + res.error.message + '. Pastikan fungsi SQL Super Admin sudah dijalankan.</p>';
       return;
     }
 
-    if (!data || data.length === 0) {
+    const list = res.data || [];
+    if (list.length === 0) {
       box.innerHTML = "<p style='color:var(--text-muted);font-size:13px;'>Belum ada akun pengurus.</p>";
       return;
     }
 
-    box.innerHTML = data.map(u => {
+    box.innerHTML = list.map(function(u) {
       const uname = getUsernameFromEmail(u.email);
       const isMainSuper = (uname === "admin");
-      return `
-        <div class="trx-row">
-          <div>
-            <div style="font-weight:700;font-size:14px;">
-              ${uname}
-              ${isMainSuper ? `<span class="badge-role badge-super">Super Admin</span>` : ""}
-            </div>
-            <div style="margin-top:4px;">
-              ${u.must_change
-                ? `<span class="badge-status-warn">Menunggu ganti password awal</span>`
-                : `<span class="badge-status-ok">Password aktif</span>`
-              }
-            </div>
-          </div>
-          <div class="trx-actions">
-            <button class="btn-sm btn-edit" onclick="pilihResetUser('${uname}')">Reset Password</button>
-            ${!isMainSuper ? `<button class="btn-sm btn-danger" onclick="superHapusAkun('${uname}')">Hapus</button>` : ""}
-          </div>
-        </div>
-      `;
+      const statusBadge = u.must_change
+        ? '<span class="badge-status-warn">Menunggu ganti password awal</span>'
+        : '<span class="badge-status-ok">Password aktif</span>';
+      const delBtn = !isMainSuper
+        ? '<button class="btn-sm btn-danger" onclick="superHapusAkun('' + uname + '')">Hapus</button>'
+        : '';
+      return '<div class="trx-row">' +
+        '<div>' +
+          '<div style="font-weight:700;font-size:14px;">' + uname +
+            (isMainSuper ? ' <span class="badge-role badge-super">Super Admin</span>' : '') +
+          '</div>' +
+          '<div style="margin-top:4px;">' + statusBadge + '</div>' +
+        '</div>' +
+        '<div class="trx-actions">' +
+          '<button class="btn-sm btn-edit" onclick="pilihResetUser('' + uname + '')">Reset Password</button>' +
+          delBtn +
+        '</div>' +
+      '</div>';
     }).join("");
   }
 
@@ -898,7 +912,7 @@ PERHATIAN: Seluruh riwayat setoran jimpitan milik warga ini juga akan ikut terha
     btn.disabled = true;
     btn.innerText = "Memproses...";
 
-    const { data, error } = await db.rpc("super_upsert_admin", {
+    const res = await db.rpc("super_upsert_admin", {
       target_username: rawUser,
       new_password: newPass
     });
@@ -906,10 +920,10 @@ PERHATIAN: Seluruh riwayat setoran jimpitan milik warga ini juga akan ikut terha
     btn.disabled = false;
     btn.innerText = "Simpan / Reset Password Pengurus";
 
-    if (error) {
-      showToast("Gagal: " + error.message);
+    if (res.error) {
+      showToast("Gagal: " + res.error.message);
     } else {
-      showToast(data || ("Akun " + rawUser + " berhasil diperbarui!"));
+      showToast(res.data || ("Akun " + rawUser + " berhasil diperbarui!"));
       document.getElementById("super-target-user").value = "";
       document.getElementById("super-target-pass").value = "";
       loadSuperUsers();
@@ -919,9 +933,9 @@ PERHATIAN: Seluruh riwayat setoran jimpitan milik warga ini juga akan ikut terha
   async function superHapusAkun(uname) {
     if (!confirm("Hapus akun pengurus '" + uname + "'? Akun ini tidak akan bisa login lagi.")) return;
 
-    const { error } = await db.rpc("super_delete_admin", { target_username: uname });
-    if (error) {
-      showToast("Gagal menghapus akun: " + error.message);
+    const res = await db.rpc("super_delete_admin", { target_username: uname });
+    if (res.error) {
+      showToast("Gagal menghapus akun: " + res.error.message);
     } else {
       showToast("Akun " + uname + " berhasil dihapus.");
       loadSuperUsers();
